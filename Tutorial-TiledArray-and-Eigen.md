@@ -1,5 +1,3 @@
-# Tutorial: How to convert Array object to and from Eigen matrix objects
-
 # Introduction
 
 TiledArray has a set of functions that allows you to convert `Array` object to and from [Eigen](http://eigen.tuxfamily.org/) matrix objects. The purpose of these functions is to allow users to quickly prototype TiledArray algorithms with inputs from or outputs to Eigen matrices.
@@ -8,7 +6,7 @@ Because Eigen is a non-distributed library, these functions are not appropriate 
 
 # Conversion Functions
 
-* [eigen_to_array]()
+* `eigen_to_array()`
 Convert an Eigen matrix into an Array object.
 
 ### Signature
@@ -58,7 +56,7 @@ An `Array`, of type `A`, object that is a copy of matrix
 
 This function will only work in non-distributed environments. If you need to convert an Eigen matrix to an Array object, you must implement it yourself. However, you may use eigen_submatrix_to_tensor to make writing such an algorithm easier.
 
-## array_to_eigen()
+## `array_to_eigen()`
 Convert an Array object into an Eigen matrix object.
 
 ### Signature
@@ -94,7 +92,7 @@ This function will only work in non-distributed environments. If you need to con
 
 Eigen includes a map class which allows external libraries to work with Eigen. TiledArray provides a set of functions for wrapping `Tensor` object with Eigen::Map. These map objects may be used as normal Eigen matrices or vectors.
 
-## eigen_map()
+## `eigen_map()`
 
 Construct an `m x n` `Eigen::Map` object for a given `Tensor` object.
 
