@@ -73,24 +73,25 @@ You can install the remaining software need by TiledArray with MacPorts.
     $ sudo port install cmake eigen3 boost subversion git-core doxygen
 
 ## Installing MPI
-You may choose either MPICH or OpenMPI, both will work equally well on your Mac. You do **NOT** need to install both. To install MPI on your computer you may:
+You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To install MPI on your computer you may:
 * Use a software management program such as [MacPorts](http://www.macports.org) or [HomeBrew](http://mxcl.github.io/homebrew/).
-* Build and install MPI manually. See the documentation for [MPICH](http://www.mpich.org/documentation/guides/) or [OpenMPI](http://www.open-mpi.org/doc/) for details.
+* Build and install MPI manually. See the respective documentation for details.
+  * [MPICH documentation](http://www.mpich.org/documentation/guides/)
+  * [OpenMPI documentation](http://www.open-mpi.org/doc/)
 
 ### Installing MPICH with MacPorts
-If you are using Lion (10.7) or later:
+* Lion (10.7) or later:
     $ sudo port install mpich +clang
-If you are using Snow Leopard (10.6) or earlier:
+* Snow Leopard (10.6) or earlier:
     $ sudo port install mpich
 
-====Install OpenMPI with MacPorts====
+### Install OpenMPI with MacPorts
     $ sudo port install openmpi +threads-gcc47
-
 
 ## MADNESS
 You have two options for installing MADNESS:
-1. Build and install MADNESS as manually as described [here](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX).
-2. Build and install MADNESS as part of TiledArrayThis is a good option if you only need MADNESS for TiledArray. WIth this option only a subset of MADNESS is built and installed. If you will need MADNESS for other purposes, you should install MADNESS using the standard installation procedure. See the  [BuildingMadnessonOSX] page for build and installation instructions.
+1. Build and install MADNESS as a nested project. If MADNESS is not found by the configure script, then this is done automatically. This is recommended if you only need MADNESS for TiledArray.
+2. Build and install MADNESS as manually as described [here](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX). This is recommended if you need MADNESS for something other than TiledArray.
 
 # Build TiledArray
 
@@ -101,55 +102,35 @@ In Terminal:
     $ cd tiledarray
     $ git clone https://github.com/ValeevGroup/TiledArray.git src
 
-### MADNESS as a Nested Project
-If you only need MADNESS for TiledArray, it is recommended that you install MADNESS as a nested project. If you have already installed MADNESS, skip to the Configure TiledArray step.
-
-To build MADNESS as a nested project, you need to copy the MADNESS source into a directory named `madness` in the TiledArray source directory. This can be done in `Terminal` with the following commands:
-
-    $ cd src
-    $ svn  checkout  http://m-a-d-n-e-s-s.googlecode.com/svn/local/trunk madness
-    $ cd madness
-    $ aclocal -I ./config
-    $ autoconf
-    $ autoheader
-    $ automake --add-missing
-    $ cd ../..
-
 ## Configure
-The first step of the configure process is to generate the configure script and Makefile inputs. Run the following commands in from the `tiledarray` directory that you created in the previous step.
-
-    $ cd src
-    $ aclocal -I ./config
-    $ autoconf
-    $ autoheader
-    $ automake --add-missing
-    $ cd ..
-    $ mkdir build
-    $ cd build
 
 The configure commands below assume that Eigen 3 and Boost were installed in /opt/local with MacPorts.
 
 ### Lion (OS X 10.7) and later
-
-    $ ../src/configure \
+    $ mkdir build
+    $ cd build
+    $ ../../src/tiledarray/configure_cmake \
         --prefix=/path/to/tiledarray/install \
-        --enable-debugging \
-        --disable-optimization \
-        --enable-error-checking=throw \
-        CPPFLAGS="-ansi  -Wvexing-parse -I/opt/local/include -I/opt/local/include/eigen3 -I/path/to/madness/install/include" \
-        LIBS="-L/path/to/madness/install/lib" \
-        LDFLAGS="-framework Accelerate -Wl,-no_pie"
+        --debug \
+        --boost=/opt/local \
+        --search="/opt/local/include;/opt/local/include/eigen3" \
+        CXX="mpicxx" \
+        CC="mpicc"
+        CPPFLAGS="-Wvexing-parse"
+        LDFLAGS="-Wl,-no_pie"
 
 ### Snow Leopard (OS X 10.6) and earlier
 
-    $ ../src/configure \
+    $ mkdir build
+    $ cd build
+    $ ../../src/tiledarray/configure_cmake \
         --prefix=/path/to/tiledarray/install \
-        --enable-debugging \
-        --disable-optimization \
-        --enable-error-checking=throw \
-        CPPFLAGS="-ansi -I/opt/local/include -I/opt/local/include/eigen3 -I/path/to/madness/install/include" \
-        LIBS="-L/path/to/madness/install/lib" \
-        LDFLAGS="-framework Accelerate"
+        --debug \
+        --boost=/opt/local \
+        --search="/opt/local/include;/opt/local/include/eigen3" \
+        CXX="mpicxx" \
+        CC="mpicc"
+        CPPFLAGS="-Wvexing-parse"
 
 ### Build and Install
     $ make -j
