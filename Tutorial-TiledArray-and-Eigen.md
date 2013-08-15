@@ -6,7 +6,7 @@ Because Eigen is a non-distributed library, these functions are not appropriate 
 
 # Conversion Functions
 
-* `eigen_to_array()`
+## `eigen_to_array()`
 Convert an Eigen matrix into an Array object.
 
 ### Signature
