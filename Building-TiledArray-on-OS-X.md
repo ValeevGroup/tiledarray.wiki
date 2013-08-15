@@ -3,13 +3,16 @@
 ### Required
 * Apple Xcode 3.2 or later
 * Cmake 2.8 or later
-* Git
+* Git 2.8 or later
 * MADNESS
+  * autoconf 2.59 or later
+  * automake 1.11 or later
+  * libtool 2.x or later (??? not sure on earliest working version)
   * Subversion (svn)
   * MPI-2 or MPI-3
-  * BLAS (included in OS X Accelerate framework)
+  * BLAS (included in the OS X Accelerate framework)
 * Eigen 3.x or later
-* Boost (for unit tests only)
+* Boost 1.33.0 or later (for unit tests only)
 
 ### Recommended
 * MacPorts
@@ -30,8 +33,9 @@ This is a guide for the impatient. It provides a brief overview of the steps req
 3. [MacPorts](http://www.macports.org/)
 4. Development software with MacPorts via Terminal:
 
-    $ sudo port selfupdate
-    $ sudo port install autoconf automake libtool eigen3 boost subversion mercurial doxygen mpich +clang
+      $ sudo port selfupdate
+
+      $ sudo port install autoconf automake libtool cmake eigen3 +cmake boost subversion git-core doxygen mpich +clang
 
 5. [MADNESS](http://code.google.com/p/m-a-d-n-e-s-s/) ; see [BuildingMadnessonOSX](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX) for detailed instructions.
 
@@ -70,7 +74,7 @@ MacPorts is a command-line tool that automates the process of downloading, confi
 
 You can install the remaining software need by TiledArray with MacPorts.
 
-    $ sudo port install cmake eigen3 boost subversion git-core doxygen
+    $ sudo port install autoconf automake libtool cmake eigen3 +cmake boost subversion git-core doxygen
 
 ## Installing MPI
 You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To install MPI on your computer you may:
@@ -90,6 +94,7 @@ You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To 
 
 ## MADNESS
 You have two options for installing MADNESS:
+
 1. Build and install MADNESS as a nested project. If MADNESS is not found by the configure script, then this is done automatically. This is recommended if you only need MADNESS for TiledArray.
 2. Build and install MADNESS as manually as described [here](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX). This is recommended if you need MADNESS for something other than TiledArray.
 
@@ -139,9 +144,10 @@ The configure commands below assume that Eigen 3 and Boost were installed in /op
 
 # Information about Compiler
 The following compiles have been tested with TiledArray on OS X and are known to work.
-* Apple's GCC 4.2.1
-* Apple's LLVM GCC 4.2.1
-* Apple's Clang 2.0 (svn 2.9) and later -- Preferred
+* Apple's Clang 2.0 (svn 2.9) and later **(Preferred)**
 * LLVM Clang 2.9 and later (same as Apple's version)
 * Intel 11.x and 12.x
+* Apple's GCC 4.2.1 (deprecated by Apple)
+* Apple's LLVM GCC 4.2.1 (deprecated by Apple)
+
 **Note:** Do not use GNU GCC compilers that you build yourself or those provided by MacPorts. They have significant compatibility issues on Macs and may result in strange runtime behavior.
