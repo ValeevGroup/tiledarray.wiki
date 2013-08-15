@@ -25,9 +25,9 @@ If you already have all the dependencies installed, you can skip ahead to the Bu
 ## Quick Start
 This is a guide for the impatient. It provides a brief overview of the steps required to install TiledArray dependencies. You will need to install the following:
 
-1. Xcode from the Mac App Store or [http://developer.apple.com Apple’s Developer website]
-2. Command-Line Tools; found in Xcode Preferences or on [http://developer.apple.com Apple’s Developer website]
-3. [http://www.macports.org/ MacPorts]
+1. Xcode from the Mac App Store or [Apple’s Developer website](https://itunes.apple.com/us/app/xcode/id497799835?mt=12)
+2. Command-Line Tools; found in Xcode Preferences or on [Apple’s Developer website](http://developer.apple.com)
+3. [MacPorts](http://www.macports.org/)
 4. Development software with MacPorts via Terminal:
 
     $ sudo port selfupdate
@@ -115,8 +115,8 @@ The configure commands below assume that Eigen 3 and Boost were installed in /op
         --boost=/opt/local \
         --search="/opt/local/include;/opt/local/include/eigen3" \
         CXX="mpicxx" \
-        CC="mpicc"
-        CPPFLAGS="-Wvexing-parse"
+        CC="mpicc" \
+        CPPFLAGS="-Wvexing-parse" \
         LDFLAGS="-Wl,-no_pie"
 
 ### Snow Leopard (OS X 10.6) and earlier
@@ -129,7 +129,7 @@ The configure commands below assume that Eigen 3 and Boost were installed in /op
         --boost=/opt/local \
         --search="/opt/local/include;/opt/local/include/eigen3" \
         CXX="mpicxx" \
-        CC="mpicc"
+        CC="mpicc" \
         CPPFLAGS="-Wvexing-parse"
 
 ### Build and Install
