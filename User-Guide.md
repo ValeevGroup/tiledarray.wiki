@@ -24,19 +24,19 @@ An element is the basic object stored by an array. Typically, an element is sing
 ### Dense Array
 A dense array is an array where all tiles are explicitly stored. All tiles of a dense array are non-zero tiles.
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/DenseArray.png height=150>
+[[images/DenseArray.png|height=150px]]
 
 ### Block-Sparse Array
 In a block-spare array, only non-zero blocks are stored. For example, the array pictured below contains four non-zero blocks (shown in green). You may specify any block in an array to be a zero tile or non-zero tile. For example, a 2D, block-sparse array may look like:
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/BlockSparseArray.png height=150> 
+[[images/BlockSparseArray.png|height=150px]]
 
 where zero tiles are shown in white, while non-zero tiles are shown in green.
 
 ### Non-Zero and Zero Tile
-A non-zero tile is a sub-block of an `Array` that explicitly stores all elements for that tile. A zero tile is a sub-block of an `Array` that implicitly contains all zero elements, but is never stored. where all elements are equal to zero (Note: The data for zero tiles is not explicitly stored).<br><br>
+A non-zero tile is a sub-block of an `Array` that explicitly stores all elements for that tile. A zero tile is a sub-block of an `Array` that implicitly contains all zero elements, but is never stored. where all elements are equal to zero (Note: The data for zero tiles is not explicitly stored).
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/ZeroArray.png height=150> 
+[[images/ZeroArray.png|height=150px]]
 
 ### Range
 A hyperrectangle or sub-block of an N-dimensional array. Range is used to represent tiles in distributed arrays, elements in a distributed array, and elements in tiles of a distributed tensor.
@@ -59,12 +59,12 @@ An index represents the location of a tile or element within an Array. An index 
 ### Coordinate Index
 A set of N integers that represents the location of a tile or element in an N-dimensional array. The range of each integer in a coordinate index is from zero to the dimension size. Coordinates are order from increasing to decreasing significance. 
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/CoordinateIndex.png height=150>
+[[images/CoordinateIndex.png|height=150px]]
 
 ### Ordinal Index
 An ordinal index is the linear offset of a tile or element. It is represented by a single integer value.
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/OrdinalIndex.png height=150>
+[[images/OrdinalIndex.png|height=150px]]
 
 ## Parallel Runtime
 TiledArray uses three mechanisms to implement parallel algorithm: tasks, futures, and active messages. 
@@ -124,7 +124,7 @@ along a single dimension. Each element of the array must be greater than the ele
 
 where each sub vector represents one dimension. These dimensions are specified in the order of decreasing significants (e.g. row-major for a 2D array). An `Array` with the above structure would look like:
 
-<img src=http://wiki.tiledarray.googlecode.com/hg/images/tiledrange.png height=250><br>
+[[images/tiledrange.png|height=250px]]
 
 which has `4 x 4` (or 16) tiles, and `16 x 16` (or 256) elements.
 
@@ -456,7 +456,7 @@ The example below, does this by recursively dividing an iterator range in half u
     }
 
 # Complete Example Program
-This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction. This code, example.cpp, can also be found in the [http://code.google.com/p/tiledarray/downloads/list downloads section].
+This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction.
 
     #include <tiled_array.h> // for TiledArray library
     
