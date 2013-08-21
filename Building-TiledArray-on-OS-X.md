@@ -152,8 +152,4 @@ The following compiles have been tested with TiledArray on OS X and are known to
 
 **Note:** Do not use GNU GCC compilers that you build yourself or those provided by MacPorts. They have significant compatibility issues on Macs and may result in strange runtime behavior.
 
-### Test
-    $ make -j ta_test
-    ... lines omitted ...
-    $ cd tests
-    $ make test
+
