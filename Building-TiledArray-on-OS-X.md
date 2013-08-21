@@ -156,4 +156,4 @@ The following compiles have been tested with TiledArray on OS X and are known to
     $ make -j ta_test
     ... lines omitted ...
     $ cd tests
-    $ ./ta_test
+    $ make test
