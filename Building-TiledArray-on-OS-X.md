@@ -2,45 +2,30 @@
 
 ### Required
 * Apple Xcode 3.2 or later
-* Cmake 2.8 or later
-* Git 2.8 or later
+* Cmake 2.8.8 or later
+* Git 1.8 or later
+* Eigen 3.x or later
 * MADNESS
   * autoconf 2.59 or later
   * automake 1.11 or later
   * libtool 2.x or later (??? not sure on earliest working version)
   * Subversion (svn)
   * MPI-2 or MPI-3
-  * BLAS (included in the OS X Accelerate framework)
-* Eigen 3.x or later
-* Boost 1.33.0 or later (for unit tests only)
+  * LAPACK and BLAS (included in the OS X Accelerate framework)
 
 ### Recommended
 * MacPorts
 
 ### Optional
 * Doxygen
+* Boost 1.33.0 or later (for unit tests only)
 
 If you already have all the dependencies installed, you can skip ahead to the Build TiledArray section.
 
-*Note:* Older versions of Xcode included autoconf and automake, but they are very old and do not work correctly with TiledArray.
-
 # Install Dependencies
-## Quick Start
-This is a guide for the impatient. It provides a brief overview of the steps required to install TiledArray dependencies. You will need to install the following:
-
-1. Xcode from the Mac App Store or [Apple’s Developer website](https://itunes.apple.com/us/app/xcode/id497799835?mt=12)
-2. Command-Line Tools; found in Xcode Preferences or on [Apple’s Developer website](http://developer.apple.com)
-3. [MacPorts](http://www.macports.org/)
-4. Development software with MacPorts via Terminal:
-
-      $ sudo port selfupdate
-
-      $ sudo port install autoconf automake libtool cmake eigen3 +cmake boost subversion git-core doxygen mpich +clang
-
-5. [MADNESS](http://code.google.com/p/m-a-d-n-e-s-s/) ; see [BuildingMadnessonOSX](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX) for detailed instructions.
 
 ## Installing Xcode
-### Lion (10.7) and later
+### OS X 10.7 (Lion) and later
 1. Open Mac App Store
 2. Search for and “Buy” Xcode (it is free). Xcode will automatically start downloading and install itself.
 3. Open Xcode
@@ -51,10 +36,10 @@ This is a guide for the impatient. It provides a brief overview of the steps req
 
 **Note:** Command-line tools are automatically installed with Xcode 4.2.x and earlier.
 
-### Xcode Alternative for Lion (10.7) and later
+### Xcode Alternative for OS X 10.7 (Lion) and later
 If you do not want to install Xcode, you may install just Apple's Command-Line Tools package (the same package you would install with Xcode). You can download it from the [Apple Developer website](http://developer.apple.com). The only disadvantage to this method is you must update this software manually.
 
-### Snow Leopard (10.6) and earlier
+### Mac OS X 10.6 (Snow Leopard) and earlier
 1. Download Xcode 3.2.6 for Snow Leopard or 3.1.4 for Leopard from [Apple’s Developer website](http://developer.apple.com). You will need to log in with your Apple ID.
 2. Open the .dmg file
 3. Double click install package
@@ -66,7 +51,7 @@ MacPorts is a command-line tool that automates the process of downloading, confi
 2. Open the downloaded .dmg file.
 3. Double click the install package
 4. Follow the prompts
-5. Once MacPorts is installed, in terminal run:
+5. Once MacPorts is installed, in Terminal run:
 
     $ sudo port selfupdate
 
@@ -84,9 +69,9 @@ You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To 
   * [OpenMPI documentation](http://www.open-mpi.org/doc/)
 
 ### Installing MPICH with MacPorts
-* Lion (10.7) or later:
+* OS X 10.7 (Lion) or later:
     $ sudo port install mpich +clang
-* Snow Leopard (10.6) or earlier:
+* Mac OS X 10.6 (Snow Leopard) or earlier:
     $ sudo port install mpich
 
 ### Install OpenMPI with MacPorts
@@ -95,8 +80,8 @@ You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To 
 ## MADNESS
 You have two options for installing MADNESS:
 
-1. Build and install MADNESS as a nested project. If MADNESS is not found by the configure script, then this is done automatically. This is recommended if you only need MADNESS for TiledArray.
-2. Build and install MADNESS as manually as described [here](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX). This is recommended if you need MADNESS for something other than TiledArray.
+1. Build and install MADNESS as a nested project. This is the default behavior if MADNESS is not found by the configure script. **RECOMMENDED**
+2. Build and install MADNESS manually as described [here](https://code.google.com/p/m-a-d-n-e-s-s/wiki/BuildingMadnessonOSX).
 
 # Build TiledArray
 
@@ -114,28 +99,28 @@ The configure commands below assume that Eigen 3 and Boost were installed in /op
 ### Lion (OS X 10.7) and later
     $ mkdir build
     $ cd build
-    $ ../../src/tiledarray/configure_cmake \
+    $ ../../src/tiledarray/configure \
         --prefix=/path/to/tiledarray/install \
         --debug \
         --boost=/opt/local \
-        --search="/opt/local/include;/opt/local/include/eigen3" \
-        CXX="mpicxx" \
-        CC="mpicc" \
-        CPPFLAGS="-Wvexing-parse" \
-        LDFLAGS="-Wl,-no_pie"
+        --search="/opt/local" \
+        --mpicc=/opt/local/bin/mpicc
+        CC=/usr/bin/clang \
+        CXX=/usr/bin/clang++ \
+        CPPFLAGS="-Wvexing-parse" 
 
 ### Snow Leopard (OS X 10.6) and earlier
 
     $ mkdir build
     $ cd build
-    $ ../../src/tiledarray/configure_cmake \
+    $ ../../src/tiledarray/configure \
         --prefix=/path/to/tiledarray/install \
         --debug \
         --boost=/opt/local \
-        --search="/opt/local/include;/opt/local/include/eigen3" \
-        CXX="mpicxx" \
-        CC="mpicc" \
-        CPPFLAGS="-Wvexing-parse"
+        --search="/opt/local" \
+        --mpicc=/opt/local/bin/mpicc
+        CC=/usr/bin/gcc \
+        CXX=/usr/bin/g++
 
 ### Build and Install
     $ make -j
@@ -151,5 +136,4 @@ The following compiles have been tested with TiledArray on OS X and are known to
 * Apple's LLVM GCC 4.2.1 (deprecated by Apple)
 
 **Note:** Do not use GNU GCC compilers that you build yourself or those provided by MacPorts. They have significant compatibility issues on Macs and may result in strange runtime behavior.
-
 
