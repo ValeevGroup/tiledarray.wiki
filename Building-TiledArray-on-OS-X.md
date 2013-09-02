@@ -70,9 +70,12 @@ You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To 
 
 ### Installing MPICH with MacPorts
 * OS X 10.7 (Lion) or later:
-    $ sudo port install mpich +clang
+
+    `$ sudo port install mpich +clang`
+
 * Mac OS X 10.6 (Snow Leopard) or earlier:
-    $ sudo port install mpich
+
+    `$ sudo port install mpich`
 
 ### Install OpenMPI with MacPorts
     $ sudo port install openmpi +threads-gcc47
