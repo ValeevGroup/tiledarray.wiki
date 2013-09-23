@@ -69,16 +69,15 @@ You may choose either MPICH or OpenMPI. You do **NOT** need to install both. To 
   * [OpenMPI documentation](http://www.open-mpi.org/doc/)
 
 ### Installing MPICH with MacPorts
-* OS X 10.7 (Lion) or later:
-
-    `$ sudo port install mpich +clang`
-
-* Mac OS X 10.6 (Snow Leopard) or earlier:
-
-    `$ sudo port install mpich`
+```
+$ sudo port install mpich-clang -gcc48
+$ sudo port select --set mpich mpich-mp
+```
 
 ### Install OpenMPI with MacPorts
-    $ sudo port install openmpi +threads-gcc47
+```
+$ sudo port install openmpi +threads-gcc48
+```
 
 ## MADNESS
 You have two options for installing MADNESS:
@@ -139,4 +138,3 @@ The following compiles have been tested with TiledArray on OS X and are known to
 * Apple's LLVM GCC 4.2.1 (deprecated by Apple)
 
 **Note:** Do not use GNU GCC compilers that you build yourself or those provided by MacPorts. They have significant compatibility issues on Macs and may result in strange runtime behavior.
-
