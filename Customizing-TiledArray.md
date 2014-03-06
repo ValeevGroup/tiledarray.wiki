@@ -1,6 +1,177 @@
+# User Defined Tile Operations
+
+TiledArray allows users to easily compose efficient tile operations. To do this, users must:
+
+1. Define a tile operation
+2. Construct an expression
+
+## Tile Operations 
+
+### Unary Tile Operations
+
+```c++
+template <typename Result, typename Arg, bool Consumable>
+class UnaryTileOp : public TiledArray::UnaryInterface<UnaryTileOp<Result, Arg, Consumable> >
+{
+public:
+  typedef UnaryTileOp<Result, Arg, Consumable> MyTileOp_;                              // This object type
+  typedef UnaryInterface<UnaryTileOp_> UnaryInterface_;                                // Base class type
+  typedef typename UnaryInterface_::argument_type argument_type;                    // The argument type
+  typedef typename UnaryInterface_::result_type result_type;                        // The result tile type
+  typedef typename TiledArray::detail::scalar_type<result_type>::type scalar_type;  // Scalar type
+
+private:
+  TiledArray::Permutation perm_; // The result permutation
+
+public:
+
+  /// Default constructor
+  UnaryTileOp();
+
+  /// Copy constructor
+  UnaryTileOp(const UnaryTileOp_& other);
+
+  /// Assignment operator
+  UnaryTileOp_& operator=(const UnaryTileOp_& other);
+
+  // Import interface from UnaryInterface
+  using UnaryInterface_::operator();
+
+  // Implement permuting tile evaluation
+  result_type permute(const Arg& arg) const;
+
+  // Implement non-permuting, non-consuming tile evaluation
+  template <bool C>
+  typename madness::enable_if_c<!C, result_type>::type
+  no_permute(const Arg& arg) const;
+
+  // Implement non-permuting, consuming tile evaluation
+  template <bool C>
+  typename madness::enable_if_c<C, result_type>::type
+  no_permute(Arg& arg) const;
+
+}; // class UnaryTileOp
+```
+
+### Binary Tile Operations
+
+```c++
+
+template <typename Result, typename Left, typename Right, bool LeftConsumable, bool RightConsumable>
+class BinaryTileOp : public TiledArray::BinaryInterface<BinaryTileOp<Result, Left, Right, LeftConsumable, RightConsumable> >
+{
+public:
+  typedef BinaryTileOp<Result, Left, Right, LeftConsumable, RightConsumable> BinaryTileOp_; // This object type
+  typedef BinaryInterface<BinaryTileOp_> BinaryInterface_;                                  // Interface base class type
+  typedef typename BinaryInterface_::first_argument_type first_argument_type;               // The left-hand argument type
+  typedef typename BinaryInterface_::second_argument_type second_argument_type;             // The right-hand argument type
+  typedef typename BinaryInterface_::zero_left_type zero_left_type;                         // Zero left-hand tile type
+  typedef typename BinaryInterface_::zero_right_type zero_right_type;                       // Zero right-hand tile type
+  typedef typename BinaryInterface_::result_type result_type;                               // The result tile type
+
+private:
+  TiledArray::Permutation perm_; ///< The result permutation
+
+public:
+
+  // Default constructor
+  BinaryTileOp();
+
+  // Copy constructor
+  BinaryTileOp(const BinaryTileOp_& other);
+
+  // Copy assignment
+  BinaryTileOp_& operator=(const BinaryTileOp_& other);
+
+  // Import interface from base class
+  using BinaryInterface_::operator();
+
+  // Implement permuting tile evaluation
+
+  result_type permute(const Left& first, const Right& second) const;
+
+  result_type permute(zero_left_type, const Right& second) const;
+
+  result_type permute(const Left& first, zero_right_type) const;
+
+  // Implement non-permuting, non-consuming tile evaluation
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<!(LC || RC), result_type>::type
+  no_permute(const Left& first, const Right& second);
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<!RC, result_type>::type
+  no_permute(zero_left_type, const Right& second);
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<!LC, result_type>::type
+  no_permute(const Left& first, zero_right_type);
+
+
+  // Implement non-permuting, consuming tile evaluation
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<LC, result_type>::type
+  no_permute(Left& first, const Right& second);
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<LC, result_type>::type
+  no_permute(Left& first, zero_right_type);
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<!LC && RC, result_type>::type
+  no_permute(const Left& first, Right& second);
+
+  template <bool LC, bool RC>
+  static typename madness::enable_if_c<RC, result_type>::type
+  no_permute(zero_left_type, Right& second);
+
+}; // class BinaryTileOp
+```
+
 # User Defined Tiles
 
-##
+TiledArray supports two types of tiles: data tiles and lazy evaluation tiles. Data tiles are used as the input and output to arithmetic operations such as addition or multiplication. Lazy tiles are used to generate data tiles. The default data tile provided TiledArray is `TiledArray::Tensor`.
+
+## Lazy Tiles
+
+Lazy tiles are used to by TiledArray to generated data tiles that are then fed into arithmetic operations. Data tiles are generated only when they are needed and discarded immediately after use. Common uses for lazy tiles include generating tiles data via an algorithm or reading data from disk.
+
+The main requirements of lazy tiles are:
+
+1. `tyepdef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
+2. `eval_type` cannot be the same object type as the lazy tile itself.
+3. `operator eval_type() const`, which is the function used to generate the data tile.
+
+Lazy tiles should have the following interface.
+
+```c++
+
+class MyLazyTile {
+public:
+  typedef ... eval_type; // The evaluation type for this tile
+
+  // Default constructor
+  MyLazyTile();
+
+  // Copy constructor
+  MyLazyTile(const MyLazyTile& other);
+
+  // Assignment operator
+  MyLazyTile& operator=(const MyLazyTile& other);
+
+  // Convert lazy tile to data tile
+  operator eval_type() const;
+
+  // MADNESS compliant serialization
+  template <typename Archive>
+  void serialize(const Archive&);
+
+}; // class MyLazyTile
+```
+
+## Data Tiles
 
 TiledArray supports user defined tile types. User defined tiles must match the interface of TiledArray Tensor in order to be compatible with existing infrastructure. TiledArray assumes that copies of tiles are shallow copies, and deep copies are performed by `clone()`.
 
@@ -46,14 +217,6 @@ namespace MyNamespace {
     void serialize(Archive& ar);
 
   }; // class MyTile
-
-} // namespace MyNamespace
-```
-
-In addition to the above object interface, the following arithmetic functions must also be defined for custom tile types.
-
-```c++
-namespace MyNamespace {
 
   // Permutation operation
 
@@ -150,23 +313,23 @@ namespace MyNamespace {
   // Reduction operations
 
   // Sum of hyper diagonal elements
-  MyTile::value_type trace(const MyTile& arg);
+  MyTile::numeric_type trace(const MyTile& arg);
   // foreach(i) result += arg[i]
-  MyTile::value_type sum(const MyTile& arg);
+  MyTile::numeric_type sum(const MyTile& arg);
   // foreach(i) result *= arg[i]
-  MyTile::value_type prod(const MyTile& arg);
+  MyTile::numeric_type prod(const MyTile& arg);
   // foreach(i) result += arg[i] * arg[i]
-  MyTile::value_type norm_sqared(const MyTile& arg);
+  MyTile::numeric_type norm_sqared(const MyTile& arg);
   // sqrt(norm_squared(arg))
-  MyTile::value_type norm(const MyTile& arg);
+  MyTile::numeric_type norm(const MyTile& arg);
   // foreach(i) result = max(result, arg[i])
-  MyTile::value_type max(const MyTile& arg);
+  MyTile::numeric_type max(const MyTile& arg);
   // foreach(i) result = min(result, arg[i])
-  MyTile::value_type min(const MyTile& arg);
+  MyTile::numeric_type min(const MyTile& arg);
   // foreach(i) result = max(result, abs(arg[i]))
-  MyTile::value_type abs_max(const MyTile& arg);
+  MyTile::numeric_type abs_max(const MyTile& arg);
   // foreach(i) result = max(result, abs(arg[i]))
-  MyTile::value_type abs_min(const MyTile& arg);
+  MyTile::numeric_type abs_min(const MyTile& arg);
   // foreach(i) result += left[i] * right[i]
   MyTile::numeric_type norm_sqared(const MyTile& left, const MyTile& right);
   
