@@ -7,7 +7,17 @@ TiledArray allows users to easily compose efficient tile operations. To do this,
 
 ## Tile Operations 
 
+Tile operations handle a number of different use cases. For example, tile operations must apply arithmetic operations to input tile(s), evaluate lazy tiles, select optimized evaluation kernels based on the input to the expressions, etc. Given the number of variations in the input, implementation of tile operations can be very complex. To simplify this process, TiledArray provides two base classes that can be used to implement custom tile operations.
+
 ### Unary Tile Operations
+
+Below is the minimum interface required to implement a unary tile operation. The `permute()` and `no_permute()` functions is where you will implement your the tile evaluation algorithm.
+
+* `permute(const Arg& arg) const` --- Construct a new tile base on `arg` and apply a permutation to the result.
+* `no_permute(const Arg& arg) const` --- Construct a new tile base on `arg`.
+* `no_permute(Arg& arg) const` --- Modify `arg`.
+
+In addition, the template arguments of your tile operation must match that of `UnaryTileOp` must match in both type and number.
 
 ```c++
 template <typename Result, typename Arg, bool Consumable>
@@ -55,8 +65,22 @@ public:
 
 ### Binary Tile Operations
 
-```c++
+Below is the minimum interface required to implement a binary tile operation. The `permute()` and `no_permute()` functions is where you will implement your the tile evaluation algorithm.
 
+* `permute(const Left& left, const Right& right) const` --- Apply the binary operation to `left` and `right`, and permute the result.
+* `permute(zero_left_type, const Right& right) const` --- Apply the binary operation to `right`, with an implicit zero tile for `left`, and permute the result.
+* `permute(const Left& left, zero_right_type) const` --- Apply the binary operation to `left`, with an implicit zero tile for `right`, and permute the result.
+* `no_permute(const Left& left, const Right& right) const` --- Apply the binary operation to `left` and `right` to produce a new tile.
+* `no_permute(zero_left_type, const Right& right) const` --- Apply the binary operation to `right`, with an implicit zero tile for `left`, to produce a new tile.
+* `no_permute(const Left& left, zero_right_type) const` --- Apply the binary operation to `left`, with an implicit zero tile for `right`, to produce a new tile.
+* `no_permute(Left& left, const Right& right)` --- Apply the binary operation to `left` and `right` and store the result in `left`.
+* `no_permute(Left& left, zero_right_type) const` --- Apply the binary operation to `left`, with an implicit zero tile for `right`, and store the result in `left`.
+* `no_permute(const Left& left, Right& right) const` ---
+* `no_permute(zero_left_type, Right& right) const` --- Apply the binary operation to `right`, with an implicit zero tile for `left`, and store the result in `right`.
+
+In addition, the template arguments of your tile operation must match that of `BinaryTileOp` must match in both type and number.
+
+```c++
 template <typename Result, typename Left, typename Right, bool LeftConsumable, bool RightConsumable>
 class BinaryTileOp : public TiledArray::BinaryInterface<BinaryTileOp<Result, Left, Right, LeftConsumable, RightConsumable> >
 {
@@ -97,35 +121,35 @@ public:
   // Implement non-permuting, non-consuming tile evaluation
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<!(LC || RC), result_type>::type
-  no_permute(const Left& first, const Right& second);
+  typename madness::enable_if_c<!(LC || RC), result_type>::type
+  no_permute(const Left& left, const Right& right) const;
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<!RC, result_type>::type
-  no_permute(zero_left_type, const Right& second);
+  typename madness::enable_if_c<!RC, result_type>::type
+  no_permute(zero_left_type, const Right& right) const;
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<!LC, result_type>::type
-  no_permute(const Left& first, zero_right_type);
+  typename madness::enable_if_c<!LC, result_type>::type
+  no_permute(const Left& left, zero_right_type) const;
 
 
   // Implement non-permuting, consuming tile evaluation
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<LC, result_type>::type
-  no_permute(Left& first, const Right& second);
+  typename madness::enable_if_c<LC, result_type>::type
+  no_permute(Left& left, const Right& right) const;
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<LC, result_type>::type
-  no_permute(Left& first, zero_right_type);
+  typename madness::enable_if_c<LC, result_type>::type
+  no_permute(Left& left, zero_right_type) const;
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<!LC && RC, result_type>::type
-  no_permute(const Left& first, Right& second);
+  typename madness::enable_if_c<!LC && RC, result_type>::type
+  no_permute(const Left& left, Right& right) const;
 
   template <bool LC, bool RC>
-  static typename madness::enable_if_c<RC, result_type>::type
-  no_permute(zero_left_type, Right& second);
+  typename madness::enable_if_c<RC, result_type>::type
+  no_permute(zero_left_type, Right& right) const;
 
 }; // class BinaryTileOp
 ```
