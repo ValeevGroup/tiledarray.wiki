@@ -1,186 +1,174 @@
 # User Defined Tiles
 
+##
+
 TiledArray supports user defined tile types. User defined tiles must match the interface of TiledArray Tensor in order to be compatible with existing infrastructure. TiledArray assumes that copies of tiles are shallow copies, and deep copies are performed by `clone()`.
 
-Below is the minimum interface for custom tiles.
+Below is the minimum interface custom tiles required by TiledArray.
 
-#### Key
+```c++
+namespace MyNamespace {
 
-##### Template parameters
-`Op` --- Element-wise operation type  
-`Index` --- An array type coordinate index type (e.g. std::array, std::vector, or c-style arrays)
+  class MyTile {
+  public:
+    // Typedefs
+    typedef MyTile eval_type;             // The type used when evaluating expressions
+    typedef TiledArray::Range range_type; // Tensor range type
+    typedef ... value_type;               // Element type
+    typedef ... numeric_type;             // The scalar type that is compatible with value_type
+    typedef ... size_type;                // Size type
 
-##### Function parameters
-`other` --- Tiles that will be copied  
-`arg` --- Argument in a binary mathematical operation  
-`left` --- Left-hand argument in a binary mathematical operation  
-`right` --- Right-hand argument in a binary mathematical operation  
-`op` --- An element wise operation (may be a function, function pointer, or functor)  
-`perm` --- A permutation object  
-`i` --- An element index (may be an integral type or an array type)
+  public:
 
-```C++
-class MyTile {
-public:
-  typedef MyTile eval_type;    // The type used when evaluating expressions
-  typedef ... range_type;       // Tensor range type
-  typedef ... value_type;       // Element type
-  typedef ... numeric_type;     // The numeric type that supports T
-  typedef ... const_reference;  // Element const reference type
-  typedef ... reference;        // Element reference type
-  typedef ... const_iterator;   // Const iterator type
-  typedef ... iterator;         // Iterator type
-  typedef ... difference_type;  // Difference type (C++ std lib compliance)
-  typedef ... const_pointer;    // Const data pointer type
-  typedef ... pointer;          // Data pointer type
-  typedef ... size_type;        // Size type (C++ std lib compliance)
+    // Default constructors (may be uninitialized)
+    MyTile();
 
-public:
+    /// Shallow copy constructor
+    MyTile(const MyTile& other);
 
-  // Constructors
+    // Shallow ssignment operator
+    MyTile& operator=(const MyTile& other);
 
-  MyTile();
-  explicit MyTile(const Range& r, const value_type& v = value_type());
-  template <typename Op> MyTile(const MyTile& arg, const Op& op);
-  template <typename Op> MyTile(const MyTile& arg, const Op& op, const Permutation& perm);
-  template <typename Op> MyTile(const MyTile& left, const MyTile& right, const Op& op);
-  template <typename Op> MyTile(const MyTile& left, const MyTile& right, const Op& op, const Permutation& perm);
-  MyTile(const MyTile& other);
+    // Deep copy
+    MyTile clone() const;
 
-  // Copy
+    // Tile range accessor
+    const range_type& range() const;
 
-  MyTile& operator=(const MyTile& other);
-  MyTile clone() const;
+    // Number of elements in the tile
+    size_type size() const;
 
-  // Size information
+    // Initialization check. True if the tile is fully initialized.
+    bool empty() const;
 
-  const range_type& range() const;
-  size_type size() const;
+    // MADNESS compliant serialization
+    template <typename Archive>
+    void serialize(Archive& ar);
 
-  // Element access operator
+  }; // class MyTile
 
-  const_reference operator[](const size_type i) const;
-  reference operator[](const size_type i);
-  template <typename Index>
-  typename madness::disable_if<std::is_integral<Index>, const_reference>::type
-  operator[](const Index& i) const;
-  template <typename Index>
-  typename madness::disable_if<std::is_integral<Index>, reference>::type
-  operator[](const Index& i);
+} // namespace MyNamespace
+```
 
-  // Iterator factories
+In addition to the above object interface, the following arithmetic functions must also be defined for custom tile types.
 
-  const_iterator begin() const;
-  iterator begin();
-  const_iterator end() const;
-  iterator end();
-
-  // Initialization check
-
-  bool empty() const;
-
-  // Tile serialization
-
-  template <typename Archive> void serialize(Archive& ar);
-
-  // Binary operations
-
-  template <typename Op>
-  MyTile binary(const MyTile& right, const Op& op) const;
-  template <typename Op>
-  MyTile binary(const MyTile& right, const Op& op, const Permutation& perm) const;
-  template <typename Op>
-  MyTile& inplace_binary(const MyTile& right, const Op& op);
-
-  // Unary operations
-
-  template <typename Op>
-  MyTile unary(const Op& op) const;
-  template <typename Op>
-  MyTile unary(const Op& op, const Permutation& perm) const;
-  template <typename Op>
-  MyTile& inplace_unary(const Op& op);
+```c++
+namespace MyNamespace {
 
   // Permutation operation
 
-  MyTile_ permute(const Permutation& perm) const;
+  // result[perm ^ i] = arg[i]
+  MyTile permute(const MyTile& arg, const TiledArray::Permutation& perm);
 
   // Scaling operations
 
-  MyTile scale(numeric_type factor) const;
-  MyTile scale(numeric_type factor, const Permutation& perm) const;
-  MyTile& scale_to(numeric_type factor);
+  // result[i] = arg[i] * factor
+  MyTile scale(const MyTile& arg, const MyTile::numeric_type factor);
+  // result[perm ^ i] = arg[i] * factor
+  MyTile scale(const MyTile& arg, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
+  // arg[i] *= factor
+  MyTile& scale_to(MyTile& arg, const MyTile::numeric_type factor);
 
   // Addition operations
 
-  MyTile add(const MyTile& right) const;
-  MyTile add(const MyTile& right, const numeric_type factor) const;
-  MyTile add(const numeric_type value);
+  // result[i] = left[i] + right[i]
+  MyTile add(const MyTile& left, const MyTile& right);
+  // result[i] = (left[i] + right[i]) * factor
+  MyTile add(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // result[i] = arg[i] + value
+  MyTile add(const MyTile& arg, const MyTile::value_type& value);
 
-  MyTile add(const MyTile& right, const Permutation& perm) const;
-  MyTile add(const MyTile& right, const numeric_type factor, const Permutation& perm) const;
-  MyTile add(const numeric_type value, const Permutation& perm);
+  // result[perm ^ i] = left[i] + right[i]
+  MyTile add(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (left[i] + right[i]) * factor
+  MyTile add(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = arg[i] + value
+  MyTile add(const MyTile::value_type& value, const TiledArray::Permutation& perm);
 
-  MyTile& add_to(const MyTile& right);
-  MyTile& add_to(const MyTile& right, const numeric_type factor);
-  MyTile& add_to(const numeric_type value);
+  // left[i] += right[i]
+  MyTile& add_to(MyTile& left, const MyTile& right);
+  // (left[i] += right[i]) *= factor
+  MyTile& add_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // arg[i] += value
+  MyTile& add_to(MyTile& arg, const MyTile::value_type& value);
 
   // Subtraction operations
 
-  MyTile subt(const MyTile& right) const;
-  MyTile subt(const MyTile& right, const numeric_type factor) const;
-  MyTile subt(const numeric_type value);
+  // result[i] = left[i] - right[i]
+  MyTile subt(const MyTile& left, const MyTile& right);
+  // result[i] = (left[i] - right[i]) * factor
+  MyTile subt(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // result[i] = arg[i] - value
+  MyTile subt(const MyTile& arg, const MyTile::value_type& value);
 
-  MyTile subt(const MyTile& right, const Permutation& perm) const;
-  MyTile subt(const MyTile& right, const numeric_type factor, const Permutation& perm) const;
-  MyTile subt(const numeric_type value, const Permutation& perm);
+  // result[perm ^ i] = left[i] - right[i]
+  MyTile subt(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (left[i] - right[i]) * factor
+  MyTile subt(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = arg[i] - value
+  MyTile subt(const MyTile::value_type value, const TiledArray::Permutation& perm);
 
-  MyTile& subt_to(const MyTile& right);
-  MyTile& subt_to(const MyTile& right, const numeric_type factor);
-  MyTile_& subt_to(const numeric_type value);
+  // left[i] -= right[i]
+  MyTile& subt_to(MyTile& left, const MyTile& right);
+  // (left[i] -= right[i]) *= factor
+  MyTile& subt_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // arg[i] -= value
+  MyTile& subt_to(const MyTile::value_type& value);
 
   // Multiplication operations
 
-  MyTile mult(const MyTile& other) const;
-  MyTile mult(const MyTile& other, const numeric_type factor) const;
+  // result[i] = left[i] * right[i]
+  MyTile mult(const MyTile& left, const MyTile& right);
+  // result[i] = (left[i] * right[i]) * factor
+  MyTile mult(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
 
-  MyTile mult(const MyTile& other, const Permutation& perm) const;
-  MyTile mult(const MyTile& other, const numeric_type factor, const Permutation& perm) const;
+  // result[perm ^ i] = left[i] * right[i]
+  MyTile mult(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
+  // result[perm^ i] = (left[i] * right[i]) * factor
+  MyTile mult(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
 
-  MyTile& mult_to(const MyTile& other);
-  MyTile& mult_to(const MyTile& other, const numeric_type factor);
+  // left[i] *= right[i]
+  MyTile& mult_to(MyTile& left, const MyTile& right);
+  // (left[i] *= right[i]) *= factor
+  MyTile& mult_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
 
   // Negation operations
 
-  MyTile neg() const;
-  MyTile neg(const Permutation& perm) const;
-  MyTile& neg_to();
+  // result[i] = -arg[i]
+  MyTile neg(const MyTile& arg);
+  // result[perm ^ i] = -arg[i]
+  MyTile neg(const MyTile& arg, const TiledArray::Permutation& perm);
+  // arg[i] = -arg[i]
+  MyTile& neg_to(MyTile& arg);
 
   // Contraction operations
 
-  MyTile gemm(const MyTile& other, const numeric_type factor, const math::GemmHelper& gemm_helper) const;
-  MyTile& gemm(const MyTile& left, const MyTile& right, const numeric_type factor,
-    const math::GemmHelper& gemm_helper);
+  // _GEMM operation with fused indices as defined by gemm_helper
+  MyTile gemm(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor,
+      const TiledArray::math::GemmHelper& gemm_helper);
 
   // Reduction operations
 
-  value_type trace() const;
-  value_type trace(value_type value) const;
-  value_type sum() const;
-  value_type sum(value_type value) const;
-  value_type prod() const;
-  value_type prod(value_type value) const;
-  value_type norm_sqared() const;
-  value_type norm_sqared(value_type value) const;
-  value_type norm() const;
-  value_type max() const;
-  value_type max(value_type value) const;
-  value_type min() const;
-  value_type min(value_type value) const;
-  value_type abs_max() const;
-  value_type abs_max(value_type value) const;
-  value_type abs_min() const;
-  value_type abs_min(value_type value) const;
-
-};
+  // Sum of hyper diagonal elements
+  MyTile::value_type trace(const MyTile& arg);
+  // foreach(i) result += arg[i]
+  MyTile::value_type sum(const MyTile& arg);
+  // foreach(i) result *= arg[i]
+  MyTile::value_type prod(const MyTile& arg);
+  // foreach(i) result += arg[i] * arg[i]
+  MyTile::value_type norm_sqared(const MyTile& arg);
+  // sqrt(norm_squared(arg))
+  MyTile::value_type norm(const MyTile& arg);
+  // foreach(i) result = max(result, arg[i])
+  MyTile::value_type max(const MyTile& arg);
+  // foreach(i) result = min(result, arg[i])
+  MyTile::value_type min(const MyTile& arg);
+  // foreach(i) result = max(result, abs(arg[i]))
+  MyTile::value_type abs_max(const MyTile& arg);
+  // foreach(i) result = max(result, abs(arg[i]))
+  MyTile::value_type abs_min(const MyTile& arg);
+  // foreach(i) result += left[i] * right[i]
+  MyTile::numeric_type norm_sqared(const MyTile& left, const MyTile& right);
+  
+} // MyNamespace
 ```
