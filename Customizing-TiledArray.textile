@@ -17,7 +17,7 @@ Below is the minimum interface required to implement a unary tile operation. The
 * `no_permute(const Arg& arg) const` --- Construct a new tile base on `arg`.
 * `no_permute(Arg& arg) const` --- Modify `arg`.
 
-In addition, the template arguments of your tile operation must match that of `UnaryTileOp` must match in both type and number.
+In addition, the template arguments of your tile operation must match that of `UnaryTileOp`.
 
 ```c++
 template <typename Result, typename Arg, bool Consumable>
@@ -75,10 +75,10 @@ Below is the minimum interface required to implement a binary tile operation. Th
 * `no_permute(const Left& left, zero_right_type) const` --- Apply the binary operation to `left`, with an implicit zero tile for `right`, to produce a new tile.
 * `no_permute(Left& left, const Right& right)` --- Apply the binary operation to `left` and `right` and store the result in `left`.
 * `no_permute(Left& left, zero_right_type) const` --- Apply the binary operation to `left`, with an implicit zero tile for `right`, and store the result in `left`.
-* `no_permute(const Left& left, Right& right) const` ---
+* `no_permute(const Left& left, Right& right) const` --- Apply the binary operation to `left` and `right`, and store the result in `right`.
 * `no_permute(zero_left_type, Right& right) const` --- Apply the binary operation to `right`, with an implicit zero tile for `left`, and store the result in `right`.
 
-In addition, the template arguments of your tile operation must match that of `BinaryTileOp` must match in both type and number.
+In addition, the template arguments of your tile operation must match that of `BinaryTileOp`.
 
 ```c++
 template <typename Result, typename Left, typename Right, bool LeftConsumable, bool RightConsumable>
