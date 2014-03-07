@@ -1,3 +1,13 @@
+# Table of content
+
+[User Defined Tile Operations](#wiki-user-defined-tile-operations)
+* [Tile Operations](#wiki-tile-operations)
+  * [Unary Tile Operations](#wiki-unary-tile-operations)
+  * [Binary Tile Operations](#wiki-binary-tile-operations)
+* [Constructing Expressions](#wiki-constructing-expressions)
+[User Defined Tiles](#wiki-user-defined-tiles)
+* [Lazy Tiles](#wiki-lazy-tiles)
+
 # User Defined Tile Operations
 
 TiledArray allows users to easily compose efficient tile operations. To do this, users must:
@@ -7,7 +17,9 @@ TiledArray allows users to easily compose efficient tile operations. To do this,
 
 ## Tile Operations 
 
-Tile operations handle a number of different use cases. For example, tile operations must apply arithmetic operations to input tile(s), evaluate lazy tiles, select optimized evaluation kernels based on the input to the expressions, etc. Given the number of variations in the input, implementation of tile operations can be very complex. To simplify this process, TiledArray provides two base classes that can be used to implement custom tile operations.
+Tile operations handle a number of different use cases. For example, they must apply arithmetic operations to input tiles, evaluate lazy tiles, select optimized evaluation kernels based on the input to the expressions, etc. Given the number of variations in the input, implementation of tile operations can be very complex. To simplify the process of creating tile operations, TiledArray provides two base classes that can be used to implement custom tile operations.
+
+The following tile operation classes show the basic implementation for tile operations. You should add any additional constructors or member functions necessary to implement your expression.
 
 ### Unary Tile Operations
 
@@ -30,8 +42,8 @@ public:
   typedef typename UnaryInterface_::result_type result_type;                        // The result tile type
   typedef typename TiledArray::detail::scalar_type<result_type>::type scalar_type;  // Scalar type
 
-private:
-  TiledArray::Permutation perm_; // The result permutation
+protected:
+  using UnaryInterface_::perm_; // The result permutation
 
 public:
 
@@ -93,8 +105,8 @@ public:
   typedef typename BinaryInterface_::zero_right_type zero_right_type;                       // Zero right-hand tile type
   typedef typename BinaryInterface_::result_type result_type;                               // The result tile type
 
-private:
-  TiledArray::Permutation perm_; ///< The result permutation
+protected:
+  using BinaryInterface_::perm_; // The result permutation
 
 public:
 
@@ -156,7 +168,9 @@ public:
 
 ## Constructing Expressions
 
-After you have created your custom tile operation, you need to construct an expression object. TiledArray provides two factory functions and helper classes that you can use to construct an expression object. Two simple example of expression factories are given below.
+After you have created your custom tile operation, you need to construct an expression object. TiledArray provides two helper classes that you can use to construct an expression object. Two simple example of expression factory functions are given below.
+
+**Note:** If you wish to use overloaded the arithmetic operators for your expression factories, they must be in the `TiledArray::expressions` namespace.
 
 ##### Unary expression function
 
@@ -169,7 +183,7 @@ my_unary_function(const Arg& arg) {
 }
 ```
 
-##### Binary expression function
+##### Binary Expression Function
 
 ```c++
 template <typename Left, typename Right>
