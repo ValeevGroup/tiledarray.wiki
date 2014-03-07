@@ -24,8 +24,8 @@ template <typename Result, typename Arg, bool Consumable>
 class UnaryTileOp : public TiledArray::UnaryInterface<UnaryTileOp<Result, Arg, Consumable> >
 {
 public:
-  typedef UnaryTileOp<Result, Arg, Consumable> MyTileOp_;                              // This object type
-  typedef UnaryInterface<UnaryTileOp_> UnaryInterface_;                                // Base class type
+  typedef UnaryTileOp<Result, Arg, Consumable> UnaryTileOp_;                        // This object type
+  typedef UnaryInterface<UnaryTileOp_> UnaryInterface_;                             // Base class type
   typedef typename UnaryInterface_::argument_type argument_type;                    // The argument type
   typedef typename UnaryInterface_::result_type result_type;                        // The result tile type
   typedef typename TiledArray::detail::scalar_type<result_type>::type scalar_type;  // Scalar type
@@ -154,6 +154,32 @@ public:
 }; // class BinaryTileOp
 ```
 
+## Constructing Expressions
+
+After you have created your custom tile operation, you need to construct an expression object. TiledArray provides two factory functions and helper classes that you can use to construct an expression object. Two simple example of expression factories are given below.
+
+##### Unary expression function
+
+```c++
+template <typename Arg>
+typename TiledArray::UnaryExpr<Arg, UnaryTileOp>::type
+my_unary_function(const Arg& arg) {
+  typename TiledArray::UnaryExpr<Arg, UnaryTileOp>::op_type op;
+  return TiledArray::UnaryExpr<Arg, UnaryTileOp>::make(arg, op);
+}
+```
+
+##### Binary expression function
+
+```c++
+template <typename Left, typename Right>
+typename TiledArray::BinaryExp<Left, Right, BinaryTileOp>::type
+my_binary_function(const Left& left, const Right& right) {
+  typename TiledArray::BinaryExpr<Left, Right, BinaryTileOp>::op_type op;
+  return TiledArray::BinaryExpr<Left, Right, BinaryTileOp>::make(left, right, op);
+}
+```
+
 # User Defined Tiles
 
 TiledArray supports two types of tiles: data tiles and lazy evaluation tiles. Data tiles are used as the input and output to arithmetic operations such as addition or multiplication. Lazy tiles are used to generate data tiles. The default data tile provided TiledArray is `TiledArray::Tensor`.
@@ -171,7 +197,6 @@ The main requirements of lazy tiles are:
 Lazy tiles should have the following interface.
 
 ```c++
-
 class MyLazyTile {
 public:
   typedef ... eval_type; // The evaluation type for this tile
