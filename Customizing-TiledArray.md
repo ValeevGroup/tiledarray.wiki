@@ -1,12 +1,15 @@
 # Table of content
 
-[User Defined Tile Operations](#wiki-user-defined-tile-operations)
-* [Tile Operations](#wiki-tile-operations)
-  * [Unary Tile Operations](#wiki-unary-tile-operations)
-  * [Binary Tile Operations](#wiki-binary-tile-operations)
-* [Constructing Expressions](#wiki-constructing-expressions)
-[User Defined Tiles](#wiki-user-defined-tiles)
-* [Lazy Tiles](#wiki-lazy-tiles)
+* [User Defined Tile Operations](#wiki-user-defined-tile-operations)
+  * [Tile Operations](#wiki-tile-operations)
+    * [Unary Tile Operations](#wiki-unary-tile-operations)
+    * [Binary Tile Operations](#wiki-binary-tile-operations)
+  * [Constructing Expressions](#wiki-constructing-expressions)
+* [User Defined Tiles](#wiki-user-defined-tiles)
+  * [Lazy Tiles](#wiki-lazy-tiles)
+  * [Data Tiles](#wiki-data-tiles)
+* [User Defined Shapes](#wiki-ser-defined-shapes)
+* [User Defined Process Map](#wiki-user-defined-process-map)
 
 # User Defined Tile Operations
 
@@ -397,4 +400,126 @@ namespace MyNamespace {
   MyTile::numeric_type norm_sqared(const MyTile& left, const MyTile& right);
   
 } // MyNamespace
+```
+
+# User Defined Shapes
+
+You can define a shape object for your `Array` object, which defines the sparsity of an array. A shape object is a replicated object, so you should design your shape object accordingly. You may implement an initialization algorithm for your shape that communicates with other processes. However, communication is not allowed after the object has been initialized, shape arithmetic operations must be completely local (non-communicating) operations. 
+
+```c++
+class MyShape {
+public:
+
+  // Return true if range matches the range of this shape
+  static bool validate(const Range& shape);
+
+  // Returns true if the 
+  template <typename Index>
+  bool is_zero(const Index&);
+
+  /// Returns true if this shape is dense.
+  bool is_dense();
+}; // class MyShape
+
+// Permute shape
+MyShape perm(const MyShape& arg, const Permutation& perm);
+
+// Scale shape
+template <typename Scalar>
+MyShape scale(const MyShape& arg, const Scalar factor);
+
+// Scale and permute shape
+template <typename Scalar>
+MyShape scale(const MyShape& arg, const Scalar factor, const Permutation& perm);
+
+// Add shapes
+MyShape add(const MyShape& left, const MyShape& right);
+
+// Add shapes and permute the result
+MyShape add(const MyShape& left, const MyShape& right, const Permutation& perm);
+
+// Add and scale shapes
+template <typename Scalar>
+MyShape add(const MyShape& left, const MyShape& right, const Scalar factor);
+
+// Add and scale shapes, and permute the result
+template <typename Scalar>
+MyShape add(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
+
+// Add a constant to a shape
+template <typename Scalar>
+MyShape add(const MyShape& arg, const Scalar value)
+
+// Add a constant to and scale a shape, and permute the result
+template <typename Scalar>
+MyShape add(const MyShape& arg, const Scalar value, const Permutation& perm);
+
+// Subtract shapes
+MyShape subt(const MyShape& left, const MyShape& right);
+
+// Subtract shapes, and permute the result
+MyShape subt(const MyShape& left, const MyShape& right, const Permutation& perm);
+
+// Subtract and scale shapes 
+template <typename Scalar>
+MyShape subt(const MyShape& left, const MyShape& right, const Scalar);
+
+template <typename Scalar>
+MyShape subt(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
+
+template <typename Scalar>
+MyShape subt(const MyShape& arg, const Scalar value);
+
+template <typename Scalar>
+MyShape subt(const MyShape& arg, const Scalar value, const Permutation& perm);
+
+MyShape mult(const MyShape& left, const MyShape& right);
+
+MyShape mult(const MyShape& left, const MyShape& right, const Permutation& perm);
+
+template <typename Scalar>
+MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor);
+
+template <typename Scalar>
+MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
+
+template <typename Scalar>
+MyShape gemm(const MyShape& left, const MyShape& right, const Scalar,
+    const TiledArray::math::GemmHelper& gemm_helper);
+
+template <typename Scalar>
+MyShape gemm(const MyShape& left, const MyShape& right, const Scalar, 
+    const TiledArray::math::GemmHelper& gemm_helper, const TiledArray::Permutation& perm);
+
+```
+
+# User Defined Process Map
+
+You can also create process maps for your `Array` object, which is used by TiledArray to determine the process that owns a tile for a given `Array` object. For a process map to be valid, all tiles are owned by exactly one process and all processes must agree on this tile ownership. The exception to these rules is a replicated process map. In addition, a process map must maintain a list of local tiles.
+
+```c++
+class MyPmap : public TiledArray::Pmap {
+protected:
+
+  // Import Pmap protected variables
+  using Pmap::rank_;  // The rank of this process
+  using Pmap::procs_; // The number of processes
+  using Pmap::size_;  // The number of tiles mapped among all processes
+  using Pmap::local_; // A list of local tiles (you must initialize this in the constructor)
+
+public:
+  typedef Pmap::size_type size_type; // Key type
+
+  // Constructor
+  MyPmap(madness::World& world, size_type size);
+
+  // Virtual destructor
+  virtual ~MyPmap();
+
+  // Returns the process that owns tile
+  virtual size_type owner(const size_type tile) const;
+
+  // Returns true if tile is owned by this process
+  virtual bool is_local(const size_type tile) const;
+}; // class MyPmap
 ```
