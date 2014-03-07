@@ -411,7 +411,7 @@ class MyShape {
 public:
 
   // Return true if range matches the range of this shape
-  static bool validate(const Range& shape);
+  bool validate(const Range& shape);
 
   // Returns true if the 
   template <typename Index>
@@ -462,33 +462,42 @@ MyShape subt(const MyShape& left, const MyShape& right, const Permutation& perm)
 
 // Subtract and scale shapes 
 template <typename Scalar>
-MyShape subt(const MyShape& left, const MyShape& right, const Scalar);
+MyShape subt(const MyShape& left, const MyShape& right, const Scalar factor);
 
+// Subtract and scale shapes, and permute the result
 template <typename Scalar>
 MyShape subt(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
 
+// Subtract a constant value
 template <typename Scalar>
 MyShape subt(const MyShape& arg, const Scalar value);
 
+// Subtract a constant value, and permute the result
 template <typename Scalar>
 MyShape subt(const MyShape& arg, const Scalar value, const Permutation& perm);
 
+// Multiply shapes
 MyShape mult(const MyShape& left, const MyShape& right);
 
+// Multiply shapes, and permute the result
 MyShape mult(const MyShape& left, const MyShape& right, const Permutation& perm);
 
+// Multiply and scale shapes
 template <typename Scalar>
 MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor);
 
+// Multiply and scale shapes, and permute the result
 template <typename Scalar>
 MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
 
+// Contract and scale shapes
 template <typename Scalar>
-MyShape gemm(const MyShape& left, const MyShape& right, const Scalar,
+MyShape gemm(const MyShape& left, const MyShape& right, const Scalar factor,
     const TiledArray::math::GemmHelper& gemm_helper);
 
+// Contract and scale shapes, and permute the result
 template <typename Scalar>
-MyShape gemm(const MyShape& left, const MyShape& right, const Scalar, 
+MyShape gemm(const MyShape& left, const MyShape& right, const Scalar factor, 
     const TiledArray::math::GemmHelper& gemm_helper, const TiledArray::Permutation& perm);
 
 ```
