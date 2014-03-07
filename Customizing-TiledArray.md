@@ -190,7 +190,7 @@ my_unary_function(const Arg& arg) {
 
 ```c++
 template <typename Left, typename Right>
-typename TiledArray::BinaryExp<Left, Right, BinaryTileOp>::type
+typename TiledArray::BinaryExpr<Left, Right, BinaryTileOp>::type
 my_binary_function(const Left& left, const Right& right) {
   typename TiledArray::BinaryExpr<Left, Right, BinaryTileOp>::op_type op;
   return TiledArray::BinaryExpr<Left, Right, BinaryTileOp>::make(left, right, op);
