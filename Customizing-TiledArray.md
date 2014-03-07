@@ -207,7 +207,7 @@ Lazy tiles are used to by TiledArray to generated data tiles that are then fed i
 
 The main requirements of lazy tiles are:
 
-1. `tyepdef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
+1. `typedef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
 2. `eval_type` cannot be the same object type as the lazy tile itself.
 3. `operator eval_type() const`, which is the function used to generate the data tile.
 
