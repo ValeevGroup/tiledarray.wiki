@@ -40,7 +40,7 @@ class UnaryTileOp : public TiledArray::UnaryInterface<UnaryTileOp<Result, Arg, C
 {
 public:
   typedef UnaryTileOp<Result, Arg, Consumable> UnaryTileOp_;                        // This object type
-  typedef UnaryInterface<UnaryTileOp_> UnaryInterface_;                             // Base class type
+  typedef TiledArray::UnaryInterface<UnaryTileOp_> UnaryInterface_;                 // Base class type
   typedef typename UnaryInterface_::argument_type argument_type;                    // The argument type
   typedef typename UnaryInterface_::result_type result_type;                        // The result tile type
   typedef typename TiledArray::detail::scalar_type<result_type>::type scalar_type;  // Scalar type
@@ -101,7 +101,7 @@ class BinaryTileOp : public TiledArray::BinaryInterface<BinaryTileOp<Result, Lef
 {
 public:
   typedef BinaryTileOp<Result, Left, Right, LeftConsumable, RightConsumable> BinaryTileOp_; // This object type
-  typedef BinaryInterface<BinaryTileOp_> BinaryInterface_;                                  // Interface base class type
+  typedef TiledArray::BinaryInterface<BinaryTileOp_> BinaryInterface_;                      // Interface base class type
   typedef typename BinaryInterface_::first_argument_type first_argument_type;               // The left-hand argument type
   typedef typename BinaryInterface_::second_argument_type second_argument_type;             // The right-hand argument type
   typedef typename BinaryInterface_::zero_left_type zero_left_type;                         // Zero left-hand tile type
@@ -244,162 +244,161 @@ TiledArray supports user defined tile types. User defined tiles must match the i
 Below is the minimum interface custom tiles required by TiledArray.
 
 ```c++
-namespace MyNamespace {
+class MyTile {
+public:
+  // Typedefs
+  typedef MyTile eval_type;             // The type used when evaluating expressions
+  typedef TiledArray::Range range_type; // Tensor range type
+  typedef ... value_type;               // Element type
+  typedef ... numeric_type;             // The scalar type that is compatible with value_type
+  typedef ... size_type;                // Size type
 
-  class MyTile {
-  public:
-    // Typedefs
-    typedef MyTile eval_type;             // The type used when evaluating expressions
-    typedef TiledArray::Range range_type; // Tensor range type
-    typedef ... value_type;               // Element type
-    typedef ... numeric_type;             // The scalar type that is compatible with value_type
-    typedef ... size_type;                // Size type
+public:
 
-  public:
+  // Default constructors (may be uninitialized)
+  MyTile();
 
-    // Default constructors (may be uninitialized)
-    MyTile();
+  /// Shallow copy constructor
+  MyTile(const MyTile& other);
 
-    /// Shallow copy constructor
-    MyTile(const MyTile& other);
+  // Shallow ssignment operator
+  MyTile& operator=(const MyTile& other);
 
-    // Shallow ssignment operator
-    MyTile& operator=(const MyTile& other);
+  // Deep copy
+  MyTile clone() const;
 
-    // Deep copy
-    MyTile clone() const;
+  // Tile range accessor
+  const range_type& range() const;
 
-    // Tile range accessor
-    const range_type& range() const;
+  // Number of elements in the tile
+  size_type size() const;
 
-    // Number of elements in the tile
-    size_type size() const;
+  // Initialization check. True if the tile is fully initialized.
+  bool empty() const;
 
-    // Initialization check. True if the tile is fully initialized.
-    bool empty() const;
-
-    // MADNESS compliant serialization
-    template <typename Archive>
-    void serialize(Archive& ar);
-
-  }; // class MyTile
+  // MADNESS compliant serialization
+  template <typename Archive>
+  void serialize(Archive& ar);
 
   // Permutation operation
 
-  // result[perm ^ i] = arg[i]
-  MyTile permute(const MyTile& arg, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (*this)[i]
+  MyTile permute(const TiledArray::Permutation& perm) const;
 
   // Scaling operations
 
-  // result[i] = arg[i] * factor
-  MyTile scale(const MyTile& arg, const MyTile::numeric_type factor);
-  // result[perm ^ i] = arg[i] * factor
-  MyTile scale(const MyTile& arg, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
-  // arg[i] *= factor
-  MyTile& scale_to(MyTile& arg, const MyTile::numeric_type factor);
+  // result[i] = (*this)[i] * factor
+  MyTile scale(const numeric_type factor) const;
+  // result[perm ^ i] = (*this)[i] * factor
+  MyTile scale(const numeric_type factor, const TiledArray::Permutation& perm) const;
+  // (*this)[i] *= factor
+  MyTile& scale_to(const numeric_type factor) const;
 
   // Addition operations
 
-  // result[i] = left[i] + right[i]
-  MyTile add(const MyTile& left, const MyTile& right);
-  // result[i] = (left[i] + right[i]) * factor
-  MyTile add(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
-  // result[i] = arg[i] + value
-  MyTile add(const MyTile& arg, const MyTile::value_type& value);
+  // result[i] = (*this)[i] + right[i]
+  MyTile add(const MyTile& right) const;
+  // result[i] = ((*this)[i] + right[i]) * factor
+  MyTile add(const MyTile& right, const numeric_type factor) const;
+  // result[i] = (*this)[i] + value
+  MyTile add(const value_type& value) const;
 
-  // result[perm ^ i] = left[i] + right[i]
-  MyTile add(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
-  // result[perm ^ i] = (left[i] + right[i]) * factor
-  MyTile add(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
-  // result[perm ^ i] = arg[i] + value
-  MyTile add(const MyTile::value_type& value, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (*this)[i] + right[i]
+  MyTile add(const MyTile& right, const TiledArray::Permutation& perm) const;
+  // result[perm ^ i] = ((*this)[i] + right[i]) * factor
+  MyTile add(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
+  // result[perm ^ i] = (*this)[i] + value
+  MyTile add(const value_type& value, const TiledArray::Permutation& perm) const;
 
-  // left[i] += right[i]
-  MyTile& add_to(MyTile& left, const MyTile& right);
-  // (left[i] += right[i]) *= factor
-  MyTile& add_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
-  // arg[i] += value
-  MyTile& add_to(MyTile& arg, const MyTile::value_type& value);
+  // (*this)[i] += right[i]
+  MyTile& add_to(const MyTile& right) const;
+  // ((*this)[i] += right[i]) *= factor
+  MyTile& add_to(const MyTile& right, const numeric_type factor) const;
+  // (*this)[i] += value
+  MyTile& add_to(const value_type& value) const;
 
   // Subtraction operations
 
-  // result[i] = left[i] - right[i]
-  MyTile subt(const MyTile& left, const MyTile& right);
-  // result[i] = (left[i] - right[i]) * factor
-  MyTile subt(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
-  // result[i] = arg[i] - value
-  MyTile subt(const MyTile& arg, const MyTile::value_type& value);
+  // result[i] = (*this)[i] - right[i]
+  MyTile subt(const MyTile& right) const;
+  // result[i] = ((*this)[i] - right[i]) * factor
+  MyTile subt(const MyTile& right, const numeric_type factor) const;
+  // result[i] = (*this)[i] - value
+  MyTile subt(const value_type& value) const;
 
-  // result[perm ^ i] = left[i] - right[i]
-  MyTile subt(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
-  // result[perm ^ i] = (left[i] - right[i]) * factor
-  MyTile subt(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
-  // result[perm ^ i] = arg[i] - value
-  MyTile subt(const MyTile::value_type value, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (*this)[i] - right[i]
+  MyTile subt(const MyTile& right, const TiledArray::Permutation& perm) const;
+  // result[perm ^ i] = ((*this)[i] - right[i]) * factor
+  MyTile subt(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
+  // result[perm ^ i] = (*this)[i] - value
+  MyTile subt(const value_type value, const TiledArray::Permutation& perm) const;
 
-  // left[i] -= right[i]
-  MyTile& subt_to(MyTile& left, const MyTile& right);
-  // (left[i] -= right[i]) *= factor
-  MyTile& subt_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
-  // arg[i] -= value
-  MyTile& subt_to(const MyTile::value_type& value);
+  // (*this)[i] -= right[i]
+  MyTile& subt_to(const MyTile& right);
+  // ((*this)[i] -= right[i]) *= factor
+  MyTile& subt_to(const MyTile& right, const numeric_type factor);
+  // (*this)[i] -= value
+  MyTile& subt_to(const value_type& value);
 
   // Multiplication operations
 
-  // result[i] = left[i] * right[i]
-  MyTile mult(const MyTile& left, const MyTile& right);
-  // result[i] = (left[i] * right[i]) * factor
-  MyTile mult(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // result[i] = (*this)[i] * right[i]
+  MyTile mult(const MyTile& right) const;
+  // result[i] = ((*this)[i] * right[i]) * factor
+  MyTile mult(const MyTile& right, const numeric_type factor) const;
 
-  // result[perm ^ i] = left[i] * right[i]
-  MyTile mult(const MyTile& left, const MyTile& right, const TiledArray::Permutation& perm);
-  // result[perm^ i] = (left[i] * right[i]) * factor
-  MyTile mult(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor, const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (*this)[i] * right[i]
+  MyTile mult(const MyTile& right, const TiledArray::Permutation& perm) const;
+  // result[perm^ i] = ((*this)[i] * right[i]) * factor
+  MyTile mult(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
 
-  // left[i] *= right[i]
-  MyTile& mult_to(MyTile& left, const MyTile& right);
-  // (left[i] *= right[i]) *= factor
-  MyTile& mult_to(MyTile& left, const MyTile& right, const MyTile::numeric_type factor);
+  // *this[i] *= right[i]
+  MyTile& mult_to(const MyTile& right);
+  // (*this[i] *= right[i]) *= factor
+  MyTile& mult_to(const MyTile& right, const numeric_type factor);
 
   // Negation operations
 
-  // result[i] = -arg[i]
-  MyTile neg(const MyTile& arg);
-  // result[perm ^ i] = -arg[i]
-  MyTile neg(const MyTile& arg, const TiledArray::Permutation& perm);
-  // arg[i] = -arg[i]
-  MyTile& neg_to(MyTile& arg);
+  // result[i] = -((*this)[i])
+  MyTile neg() const;
+  // result[perm ^ i] = -((*this)[i])
+  MyTile neg(const TiledArray::Permutation& perm) const;
+  // arg[i] = -((*this)[i])
+  MyTile& neg_to();
 
   // Contraction operations
 
   // _GEMM operation with fused indices as defined by gemm_helper
-  MyTile gemm(const MyTile& left, const MyTile& right, const MyTile::numeric_type factor,
-      const TiledArray::math::GemmHelper& gemm_helper);
+  MyTile gemm(const MyTile& right, const numeric_type factor,
+      const TiledArray::math::GemmHelper& gemm_helper) const;
+
+  MyTile& gemm(const MyTile& left, const MyTile& right, const numeric_type factor,
+      const TiledArray::math::GemmHelper& gemm_helper) const;
 
   // Reduction operations
 
   // Sum of hyper diagonal elements
-  MyTile::numeric_type trace(const MyTile& arg);
+  numeric_type trace() const;
   // foreach(i) result += arg[i]
-  MyTile::numeric_type sum(const MyTile& arg);
+  numeric_type sum() const;
   // foreach(i) result *= arg[i]
-  MyTile::numeric_type prod(const MyTile& arg);
+  numeric_type prod() const;
   // foreach(i) result += arg[i] * arg[i]
-  MyTile::numeric_type norm_sqared(const MyTile& arg);
+  numeric_type norm_sqared() const;
   // sqrt(norm_squared(arg))
-  MyTile::numeric_type norm(const MyTile& arg);
+  numeric_type norm() const;
   // foreach(i) result = max(result, arg[i])
-  MyTile::numeric_type max(const MyTile& arg);
+  numeric_type max() const;
   // foreach(i) result = min(result, arg[i])
-  MyTile::numeric_type min(const MyTile& arg);
+  numeric_type min() const;
   // foreach(i) result = max(result, abs(arg[i]))
-  MyTile::numeric_type abs_max(const MyTile& arg);
+  numeric_type abs_max() const;
   // foreach(i) result = max(result, abs(arg[i]))
-  MyTile::numeric_type abs_min(const MyTile& arg);
+  numeric_type abs_min() const;
   // foreach(i) result += left[i] * right[i]
-  MyTile::numeric_type norm_sqared(const MyTile& left, const MyTile& right);
+  numeric_type norm_sqared(const MyTile& right) const;
   
-} // MyNamespace
+} // class MyTile
 ```
 
 # User Defined Shapes
@@ -419,87 +418,86 @@ public:
 
   /// Returns true if this shape is dense.
   bool is_dense();
+
+  // Permute shape
+  MyShape perm(const TiledArray::Permutation& perm);
+
+  // Scale shape
+  template <typename Scalar>
+  MyShape scale(const Scalar factor);
+
+  // Scale and permute shape
+  template <typename Scalar>
+  MyShape scale(const Scalar factor, const TiledArray::Permutation& perm);
+
+  // Add shapes
+  MyShape add(const MyShape& right);
+
+  // Add shapes and permute the result
+  MyShape add(const MyShape& right, const TiledArray::Permutation& perm);
+
+  // Add and scale shapes
+  template <typename Scalar>
+  MyShape add(const MyShape& right, const Scalar factor);
+
+  // Add and scale shapes, and permute the result
+  template <typename Scalar>
+  MyShape add(const MyShape& right, const Scalar factor, const TiledArray::Permutation& perm);
+
+  // Add a constant to a shape
+  template <typename Scalar>
+  MyShape add(const Scalar value)
+
+  // Add a constant to and scale a shape, and permute the result
+  template <typename Scalar>
+  MyShape add(const Scalar value, const TiledArray::Permutation& perm);
+
+  // Subtract shapes
+  MyShape subt(const MyShape& right);
+
+  // Subtract shapes, and permute the result
+  MyShape subt(const MyShape& right, const TiledArray::Permutation& perm);
+
+  // Subtract and scale shapes 
+  template <typename Scalar>
+  MyShape subt(const MyShape& right, const Scalar factor);
+
+  // Subtract and scale shapes, and permute the result
+  template <typename Scalar>
+  MyShape subt(const MyShape& right, const Scalar factor, const TiledArray::Permutation& perm);
+
+  // Subtract a constant value
+  template <typename Scalar>
+  MyShape subt(const Scalar value);
+
+  // Subtract a constant value, and permute the result
+  template <typename Scalar>
+  MyShape subt(const Scalar value, const TiledArray::Permutation& perm);
+
+  // Multiply shapes
+  MyShape mult(const MyShape& right);
+
+  // Multiply shapes, and permute the result
+  MyShape mult(const MyShape& right, const TiledArray::Permutation& perm);
+
+  // Multiply and scale shapes
+  template <typename Scalar>
+  MyShape mult(const MyShape& right, const Scalar factor);
+
+  // Multiply and scale shapes, and permute the result
+  template <typename Scalar>
+  MyShape mult(const MyShape& right, const Scalar factor, const TiledArray::Permutation& perm);
+
+  // Contract and scale shapes
+  template <typename Scalar>
+  MyShape gemm(const MyShape& right, const Scalar factor,
+      const TiledArray::math::GemmHelper& gemm_helper);
+
+  // Contract and scale shapes, and permute the result
+  template <typename Scalar>
+  MyShape gemm(const MyShape& right, const Scalar factor, 
+      const TiledArray::math::GemmHelper& gemm_helper, const TiledArray::Permutation& perm);
 }; // class MyShape
-
-// Permute shape
-MyShape perm(const MyShape& arg, const Permutation& perm);
-
-// Scale shape
-template <typename Scalar>
-MyShape scale(const MyShape& arg, const Scalar factor);
-
-// Scale and permute shape
-template <typename Scalar>
-MyShape scale(const MyShape& arg, const Scalar factor, const Permutation& perm);
-
-// Add shapes
-MyShape add(const MyShape& left, const MyShape& right);
-
-// Add shapes and permute the result
-MyShape add(const MyShape& left, const MyShape& right, const Permutation& perm);
-
-// Add and scale shapes
-template <typename Scalar>
-MyShape add(const MyShape& left, const MyShape& right, const Scalar factor);
-
-// Add and scale shapes, and permute the result
-template <typename Scalar>
-MyShape add(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
-
-// Add a constant to a shape
-template <typename Scalar>
-MyShape add(const MyShape& arg, const Scalar value)
-
-// Add a constant to and scale a shape, and permute the result
-template <typename Scalar>
-MyShape add(const MyShape& arg, const Scalar value, const Permutation& perm);
-
-// Subtract shapes
-MyShape subt(const MyShape& left, const MyShape& right);
-
-// Subtract shapes, and permute the result
-MyShape subt(const MyShape& left, const MyShape& right, const Permutation& perm);
-
-// Subtract and scale shapes 
-template <typename Scalar>
-MyShape subt(const MyShape& left, const MyShape& right, const Scalar factor);
-
-// Subtract and scale shapes, and permute the result
-template <typename Scalar>
-MyShape subt(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
-
-// Subtract a constant value
-template <typename Scalar>
-MyShape subt(const MyShape& arg, const Scalar value);
-
-// Subtract a constant value, and permute the result
-template <typename Scalar>
-MyShape subt(const MyShape& arg, const Scalar value, const Permutation& perm);
-
-// Multiply shapes
-MyShape mult(const MyShape& left, const MyShape& right);
-
-// Multiply shapes, and permute the result
-MyShape mult(const MyShape& left, const MyShape& right, const Permutation& perm);
-
-// Multiply and scale shapes
-template <typename Scalar>
-MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor);
-
-// Multiply and scale shapes, and permute the result
-template <typename Scalar>
-MyShape mult(const MyShape& left, const MyShape& right, const Scalar factor, const Permutation& perm);
-
-// Contract and scale shapes
-template <typename Scalar>
-MyShape gemm(const MyShape& left, const MyShape& right, const Scalar factor,
-    const TiledArray::math::GemmHelper& gemm_helper);
-
-// Contract and scale shapes, and permute the result
-template <typename Scalar>
-MyShape gemm(const MyShape& left, const MyShape& right, const Scalar factor, 
-    const TiledArray::math::GemmHelper& gemm_helper, const TiledArray::Permutation& perm);
-
 ```
 
 # User Defined Process Map
