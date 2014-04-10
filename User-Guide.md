@@ -443,7 +443,7 @@ The example below, does this by recursively dividing an iterator range in half u
       for(; first != last; ++first) {
     
         // Construct tile
-        const Array<double,4>::value_type
+        Array<double,4>::value_type
             tile(array.trange().make_tiled_range(first.ordinal()));
     
         // Fill tile with your data, here it is 0's 
