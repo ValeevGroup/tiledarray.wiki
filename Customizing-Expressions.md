@@ -51,17 +51,26 @@ public:
   typedef typename EngineTrait<MyScalingEngine_>::argument_type argument_type; // The argument expression engine type
 
   // Operational typedefs
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::value_type value_type; // The result tile type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::scalar_type scalar_type; // Tile scalar type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::op_type op_type; // The tile operation type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::policy policy; // The result policy type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::dist_eval_type dist_eval_type; // The distributed evaluator type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::value_type
+      value_type; // The result tile type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::scalar_type
+      scalar_type; // Tile scalar type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::op_type
+      op_type; // The tile operation type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::policy
+      policy; // The result policy type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::dist_eval_type
+      dist_eval_type; // The distributed evaluator type
 
   // Meta data typedefs
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::size_type size_type; // Size type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::trange_type trange_type; // Tiled range type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::shape_type shape_type; // Shape type
-  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::pmap_interface pmap_interface; // Process map interface type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::size_type
+      size_type; // Size type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::trange_type
+      trange_type; // Tiled range type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::shape_type
+      shape_type; // Shape type
+  typedef typename TiledArray::expressions::EngineTrait<MyScalingEngine_>::pmap_interface
+      pmap_interface; // Process map interface type
 
 private:
 
@@ -71,7 +80,9 @@ public:
 
   // Constructor
   template <typename A>
-  MyScalingEngine(const MyScalingExpr<A>& expr) : UnaryEngine_(expr), factor_(expr.factor()) { }
+  MyScalingEngine(const MyScalingExpr<A>& expr) :
+    UnaryEngine_(expr), factor_(expr.factor())
+  { }
 
   // Non-permuting shape factory function
   shape_type make_shape() const {
