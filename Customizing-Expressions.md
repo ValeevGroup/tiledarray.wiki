@@ -3,12 +3,157 @@ TiledArray has a very powerful tensor expression system, which attempts to optim
 
 Users can write their own expressions to provide custom functions or optimizations. Below is an overview of requirements for user expressions and an example.
 
-# Expressions
-There are three basic types of expressions:
-* unary -- an expression that takes a single argument
-* binary -- an expression that takes two arguments
-* leaf -- an expression that wraps `Array` objects
-Each of these expressions types has a slightly different interface but they all have very similar implementations.
+# Implementation
+## Overview
+Algebraic tensor expressions are evaluated in a multi-stage process.
+
+1. construct an expression object
+2. construct expression engine
+  1. variable list
+  2. structure
+    1. `Permutation`
+    2. `TiledRange`
+    3. shape
+  3. Distribution
+    1. world
+    2. process map
+3. evaluate the expression
+  1. tile operation
+  2. Construct the distributed evaluator
+  3. Schedule tile evaluation tasks
+
+Each of the above steps has a default implementation but users can override any step to suit your needs.
+
+## Expression Interface
+Expression objects should contain the minimum amount of information required to define the operation. For example, expression objects in TiledArray store `Array` objects, scaling factors, and argument expressions. Note, you can add or modify member variables, member functions, or constructors to suit the needs of your application.
+
+There are three basic types of expression objects:
+
+1. leaf -- no arguments (e.g. an `Array` + variable list)
+2. unary -- one argument (e.g. negation)
+3. binary -- two arguments (e.g. addition)
+
+**Note:** When you implement your own expression, you should copy and paste the appropriate the expression interface below and fill in the implementation details.
+
+### Leaf Expression Interface
+```
+#include <tiledarray.h>
+
+// Forward declarations
+template <typename> class MyLeafExpression;
+template <typename> class MyLeafEngine;
+
+namespace TiledArray {
+  namespace expressions {
+
+    // Define expression types
+    template <typename A>
+    struct ExprTrait<MyLeafExpression<A> > {
+      typedef A array_type; // The Array type
+      typedef MyLeafEngine<A> engine_type; // Expression engine type
+      typedef typename TiledArray::detail::scalar_type<A>::type scalar_type;  // Tile scalar type
+    };
+
+  } // namespace expressions
+} // namespace TiledArray
+
+/// My leaf expression objects
+template <typename A>
+class MyLeafExpression :
+    public Expr<MyLeafExpression<A> >
+{
+public:
+  typedef MyLeafExpression<A> MyLeafExpression_; // This class type
+  typedef Expr<MyLeafExpression_> Expr_; // Expression base type
+  typedef typename TiledArray::expressions::ExprTrait<MyLeafExpression_>::array_type
+      array_type; // The array type
+  typedef typename TiledArray::expressions::ExprTrait<MyLeafExpression_>::engine_type
+      engine_type; // Expression engine type
+
+private:
+
+  const array_type& array_; ///< The array that this expression
+  std::string vars_; ///< The tensor variable string
+
+  // Not allowed
+  MyLeafExpression_& operator=(MyLeafExpression_&);
+
+public:
+
+  /// Constructors
+
+  MyLeafExpression(const array_type& array, const std::string& vars) :
+    Expr_(), array_(array), vars_(vars) { }
+
+  MyLeafExpression(const MyLeafExpression_& other) :
+    array_(other.array_), vars_(other.vars_)
+  { }
+
+  const array_type& array() const { return array_; }
+
+  const std::string& vars() const { return vars_; }
+
+}; // class MyLeafExpression
+```
+
+### Unary Expression Interface
+```
+#include <tiledarray.h>
+
+// Forward declarations
+template <typename> class MyUnaryExpression;
+template <typename> class MyUnaryEngine;
+
+namespace TiledArray {
+  namespace expressions {
+
+    // Define expression types
+    template <typename Arg>
+    struct ExprTrait<MyUnaryExpression<Arg> > : 
+      public UnaryExprTrait<Arg, MyUnaryEngine> 
+    { };
+
+  } // namespace expressions
+} // namespace TiledArray
+
+
+// My expression object
+template <typename Arg>
+class MyUnaryExpression : public UnaryExpr<MyUnaryExpression<Arg> > {
+public:
+  typedef MyUnaryExpression <Arg> MyUnaryExpression_; // This class type
+  typedef UnaryExpr<MyUnaryExpression_> UnaryExpr_; // Unary base class type
+  typedef typename TiledArray::expressions::ExprTrait< MyUnaryExpression_ >::argument_type
+      argument_type; // The argument expression type
+  typedef typename TiledArray::expressions::ExprTrait< MyUnaryExpression_ >::engine_type
+      engine_type; // Expression engine type
+
+private:
+
+  // Not allowed
+  MyUnaryExpression_& operator=(const MyUnaryExpression_&);
+
+public:
+
+  // Constructors
+
+  MyUnaryExpression(const argument_type& arg) :
+    UnaryExpr_(arg)
+  { }
+
+  MyUnaryExpression(const MyUnaryExpression_& other) :
+    UnaryExpr_(other)
+  { }
+
+}; // class MyScalingExpr
+
+```
+
+
+### Binary Expression Interface
+
+
+## Expression Engine Interface
 
 # Example Expression
 This example demonstrated how to construct a scaling expression. The TiledArray tile operation `Scal` is used for demonstration purposes, but you are free to substitute your own tile operation. See Customizing Tile Operations for details.
@@ -18,7 +163,7 @@ This example demonstrated how to construct a scaling expression. The TiledArray 
 
 // Forward declarations
 template <typename> class MyScalingExpr;
-template <typename Arg> class MyScalingEngine;
+template <typename> class MyScalingEngine;
 
 namespace TiledArray {
   namespace expressions {
@@ -29,7 +174,7 @@ namespace TiledArray {
       public UnaryEngineTrait<Arg, TiledArray::math::Scal>
     { };
 
-
+    // Define expression types
     template <typename Arg>
     struct ExprTrait<ScalExpr<Arg> > : 
       public UnaryExprTrait<Arg, ScalEngine> 
@@ -144,4 +289,30 @@ public:
   scalar_type factor() const { return factor_; }
 
 }; // class MyScalingExpr
+
+// Expression object factory functions
+
+template <typename D, typename Scalar>
+inline typename madness::enable_if<TiledArray::detail::is_numeric<Scalar>, ScalExpr<D> >::type
+operator*(const Expr<D>& expr, const Scalar& factor) {
+  return ScalExpr<D>(expr.derived(), factor);
+}
+
+template <typename D, typename Scalar>
+inline typename madness::enable_if<TiledArray::detail::is_numeric<Scalar>, ScalExpr<D> >::type
+operator*(const Scalar& factor, const Expr<D>& expr) {
+  return ScalExpr<D>(expr.derived(), factor);
+}
+
+template <typename Arg, typename Scalar>
+inline typename madness::enable_if<TiledArray::detail::is_numeric<Scalar>, ScalExpr<Arg> >::type
+operator*(const ScalExpr<Arg>& expr, const Scalar& factor) {
+  return ScalExpr<Arg>(expr, factor);
+}
+
+template <typename Arg, typename Scalar>
+inline typename madness::enable_if<TiledArray::detail::is_numeric<Scalar>, ScalExpr<Arg> >::type
+operator*(const Scalar& factor, const ScalExpr<Arg>& expr) {
+  return ScalExpr<Arg>(expr, factor);
+}
 ```
