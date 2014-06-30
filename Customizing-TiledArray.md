@@ -199,55 +199,21 @@ my_binary_function(const Left& left, const Right& right) {
 
 # User Defined Tiles
 
-TiledArray supports two types of tiles: data tiles and lazy evaluation tiles. Data tiles are used as the input and output to arithmetic operations such as addition or multiplication. Lazy tiles are used to generate data tiles. The default data tile provided TiledArray is `TiledArray::Tensor`.
+The default tile type of `TiledArray::Array` is `TiledArray::Tensor`. However, TiledArray supports using user-defined types as tiles.
+There are few scenarios where one would like to provide a non-standard type as a tile; for example,
+user wants to provide a more efficient implementation of certain operations on tiles.
+There are two modes of user-defined types that can be used as tiles: types that store the data elements explicitly (“data tiles”)
+and types that generate a data tile as needed (“lazy evaluation tiles”).
 
-## Lazy Tiles
+## User-Defined Data Tiles
 
-Lazy tiles are used to by TiledArray to generated data tiles that are then fed into arithmetic operations. Data tiles are generated only when they are needed and discarded immediately after use. Common uses for lazy tiles include generating tiles data via an algorithm or reading data from disk.
-
-The main requirements of lazy tiles are:
-
-1. `typedef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
-2. `eval_type` cannot be the same object type as the lazy tile itself.
-3. `operator eval_type() const`, which is the function used to generate the data tile.
-
-Lazy tiles should have the following interface.
+Any user-defined tensor type can play a role of a data tile provided it matches the same concept as `TiledArray::Tensor`. For brevity, instead of an actual concept spec here is an example of a custom tile type that meets the concept spec.
 
 ```c++
-class MyLazyTile {
-public:
-  typedef ... eval_type; // The evaluation type for this tile
-
-  // Default constructor
-  MyLazyTile();
-
-  // Copy constructor
-  MyLazyTile(const MyLazyTile& other);
-
-  // Assignment operator
-  MyLazyTile& operator=(const MyLazyTile& other);
-
-  // Convert lazy tile to data tile
-  operator eval_type() const;
-
-  // MADNESS compliant serialization
-  template <typename Archive>
-  void serialize(const Archive&);
-
-}; // class MyLazyTile
-```
-
-## Data Tiles
-
-TiledArray supports user defined tile types. User defined tiles must match the interface of TiledArray Tensor in order to be compatible with existing infrastructure. TiledArray assumes that copies of tiles are shallow copies, and deep copies are performed by `clone()`.
-
-Below is the minimum interface custom tiles required by TiledArray.
-
-```c++
-class MyTile {
+class MyTensor {
 public:
   // Typedefs
-  typedef MyTile eval_type;             // The type used when evaluating expressions
+  typedef MyTensor eval_type;             // The type used when evaluating expressions
   typedef TiledArray::Range range_type; // Tensor range type
   typedef ... value_type;               // Element type
   typedef ... numeric_type;             // The scalar type that is compatible with value_type
@@ -256,16 +222,16 @@ public:
 public:
 
   // Default constructors (may be uninitialized)
-  MyTile();
+  MyTensor();
 
-  /// Shallow copy constructor
-  MyTile(const MyTile& other);
+  // Shallow copy constructor; see MyTensor::clone() for deep copy
+  MyTensor(const MyTensor& other);
 
-  // Shallow ssignment operator
-  MyTile& operator=(const MyTile& other);
+  // Shallow assignment operator; see MyTensor::clone() for deep copy
+  MyTensor& operator=(const MyTensor& other);
 
   // Deep copy
-  MyTile clone() const;
+  MyTensor clone() const;
 
   // Tile range accessor
   const range_type& range() const;
@@ -273,7 +239,7 @@ public:
   // Number of elements in the tile
   size_type size() const;
 
-  // Initialization check. True if the tile is fully initialized.
+  // Initialization check. False if the tile is fully initialized.
   bool empty() const;
 
   // MADNESS compliant serialization
@@ -283,97 +249,98 @@ public:
   // Permutation operation
 
   // result[perm ^ i] = (*this)[i]
-  MyTile permute(const TiledArray::Permutation& perm) const;
+  MyTensor permute(const TiledArray::Permutation& perm) const;
 
   // Scaling operations
 
   // result[i] = (*this)[i] * factor
-  MyTile scale(const numeric_type factor) const;
+  MyTensor scale(const numeric_type factor) const;
   // result[perm ^ i] = (*this)[i] * factor
-  MyTile scale(const numeric_type factor, const TiledArray::Permutation& perm) const;
+  MyTensor scale(const numeric_type factor, const TiledArray::Permutation& perm) const;
   // (*this)[i] *= factor
-  MyTile& scale_to(const numeric_type factor) const;
+  MyTensor& scale_to(const numeric_type factor) const;
 
   // Addition operations
 
   // result[i] = (*this)[i] + right[i]
-  MyTile add(const MyTile& right) const;
+  MyTensor add(const MyTensor& right) const;
   // result[i] = ((*this)[i] + right[i]) * factor
-  MyTile add(const MyTile& right, const numeric_type factor) const;
+  MyTensor add(const MyTensor& right, const numeric_type factor) const;
   // result[i] = (*this)[i] + value
-  MyTile add(const value_type& value) const;
+  MyTensor add(const value_type& value) const;
 
   // result[perm ^ i] = (*this)[i] + right[i]
-  MyTile add(const MyTile& right, const TiledArray::Permutation& perm) const;
+  MyTensor add(const MyTensor& right, const TiledArray::Permutation& perm) const;
   // result[perm ^ i] = ((*this)[i] + right[i]) * factor
-  MyTile add(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
+  MyTensor add(const MyTensor& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
   // result[perm ^ i] = (*this)[i] + value
-  MyTile add(const value_type& value, const TiledArray::Permutation& perm) const;
+  MyTensor add(const value_type& value, const TiledArray::Permutation& perm) const;
 
   // (*this)[i] += right[i]
-  MyTile& add_to(const MyTile& right) const;
+  MyTensor& add_to(const MyTensor& right) const;
   // ((*this)[i] += right[i]) *= factor
-  MyTile& add_to(const MyTile& right, const numeric_type factor) const;
+  MyTensor& add_to(const MyTensor& right, const numeric_type factor) const;
   // (*this)[i] += value
-  MyTile& add_to(const value_type& value) const;
+  MyTensor& add_to(const value_type& value) const;
 
   // Subtraction operations
 
   // result[i] = (*this)[i] - right[i]
-  MyTile subt(const MyTile& right) const;
+  MyTensor subt(const MyTensor& right) const;
   // result[i] = ((*this)[i] - right[i]) * factor
-  MyTile subt(const MyTile& right, const numeric_type factor) const;
+  MyTensor subt(const MyTensor& right, const numeric_type factor) const;
   // result[i] = (*this)[i] - value
-  MyTile subt(const value_type& value) const;
+  MyTensor subt(const value_type& value) const;
 
   // result[perm ^ i] = (*this)[i] - right[i]
-  MyTile subt(const MyTile& right, const TiledArray::Permutation& perm) const;
+  MyTensor subt(const MyTensor& right, const TiledArray::Permutation& perm) const;
   // result[perm ^ i] = ((*this)[i] - right[i]) * factor
-  MyTile subt(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
+  MyTensor subt(const MyTensor& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
   // result[perm ^ i] = (*this)[i] - value
-  MyTile subt(const value_type value, const TiledArray::Permutation& perm) const;
+  MyTensor subt(const value_type value, const TiledArray::Permutation& perm) const;
 
   // (*this)[i] -= right[i]
-  MyTile& subt_to(const MyTile& right);
+  MyTensor& subt_to(const MyTensor& right);
   // ((*this)[i] -= right[i]) *= factor
-  MyTile& subt_to(const MyTile& right, const numeric_type factor);
+  MyTensor& subt_to(const MyTensor& right, const numeric_type factor);
   // (*this)[i] -= value
-  MyTile& subt_to(const value_type& value);
+  MyTensor& subt_to(const value_type& value);
 
   // Multiplication operations
 
   // result[i] = (*this)[i] * right[i]
-  MyTile mult(const MyTile& right) const;
+  MyTensor mult(const MyTensor& right) const;
   // result[i] = ((*this)[i] * right[i]) * factor
-  MyTile mult(const MyTile& right, const numeric_type factor) const;
+  MyTensor mult(const MyTensor& right, const numeric_type factor) const;
 
   // result[perm ^ i] = (*this)[i] * right[i]
-  MyTile mult(const MyTile& right, const TiledArray::Permutation& perm) const;
+  MyTensor mult(const MyTensor& right, const TiledArray::Permutation& perm) const;
   // result[perm^ i] = ((*this)[i] * right[i]) * factor
-  MyTile mult(const MyTile& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
+  MyTensor mult(const MyTensor& right, const numeric_type factor, const TiledArray::Permutation& perm) const;
 
   // *this[i] *= right[i]
-  MyTile& mult_to(const MyTile& right);
+  MyTensor& mult_to(const MyTensor& right);
   // (*this[i] *= right[i]) *= factor
-  MyTile& mult_to(const MyTile& right, const numeric_type factor);
+  MyTensor& mult_to(const MyTensor& right, const numeric_type factor);
 
   // Negation operations
 
   // result[i] = -((*this)[i])
-  MyTile neg() const;
+  MyTensor neg() const;
   // result[perm ^ i] = -((*this)[i])
-  MyTile neg(const TiledArray::Permutation& perm) const;
+  MyTensor neg(const TiledArray::Permutation& perm) const;
   // arg[i] = -((*this)[i])
-  MyTile& neg_to();
+  MyTensor& neg_to();
 
   // Contraction operations
 
-  // _GEMM operation with fused indices as defined by gemm_helper
-  MyTile gemm(const MyTile& right, const numeric_type factor,
-      const TiledArray::math::GemmHelper& gemm_helper) const;
+  // GEMM operation with fused indices as defined by gemm_config; multiply this by other, return the result
+  MyTensor gemm(const MyTensor& other, const numeric_type factor,
+                const TiledArray::math::GemmHelper& gemm_config) const;
 
-  MyTile& gemm(const MyTile& left, const MyTile& right, const numeric_type factor,
-      const TiledArray::math::GemmHelper& gemm_helper) const;
+  // GEMM operation with fused indices as defined by gemm_config; multiply left by right, store to this
+  MyTensor& gemm(const MyTensor& left, const MyTensor& right, const numeric_type factor,
+                 const TiledArray::math::GemmHelper& gemm_config);
 
   // Reduction operations
 
@@ -396,9 +363,265 @@ public:
   // foreach(i) result = max(result, abs(arg[i]))
   numeric_type abs_min() const;
   // foreach(i) result += left[i] * right[i]
-  numeric_type norm_sqared(const MyTile& right) const;
+  numeric_type norm_sqared(const MyTensor& right) const;
   
-} // class MyTile
+} // class MyTensor
+```
+
+It is also possible to implement most of the concept requirements non-intrusively, by providing free functions. This can be helpful if you want to use an existing tensor class as a tile. Here’s an example of how to implement MyTensor without member functions:
+
+```c++
+class MyTensor {
+public:
+  // Typedefs
+  typedef TiledArray::Range range_type; // Tensor range type
+  typedef ... value_type;               // Element type
+  typedef ... numeric_type;             // The scalar type that is compatible with value_type
+  typedef ... size_type;                // Size type
+
+public:
+
+  // Default constructors (may be uninitialized)
+  MyTensor();
+
+  // Shallow copy constructor; see MyTensor::clone() for deep copy
+  MyTensor(const MyTensor& other);
+
+  // Shallow assignment operator; see MyTensor::clone() for deep copy
+  MyTensor& operator=(const MyTensor& other);
+
+  // Deep copy
+  MyTensor clone() const;
+
+  // Tile range accessor
+  const range_type& range() const;
+
+  // Number of elements in the tile
+  size_type size() const;
+
+  // Initialization check. False if the tile is folly initialized.
+  bool empty() const;
+
+  // MADNESS compliant serialization
+  template <typename Archive>
+  void serialize(Archive& ar);
+
+  // Scaling operations
+
+  // result[i] = (*this)[i] * factor
+  MyTensor scale(const numeric_type factor) const;
+  // result[perm ^ i] = (*this)[i] * factor
+  MyTensor scale(const numeric_type factor, const TiledArray::Permutation& perm) const;
+  // (*this)[i] *= factor
+  MyTensor& scale_to(const numeric_type factor) const;
+
+} // class MyTensor
+
+namespace TiledArray {
+
+  // MyTensor is used directly evaluate expressions (see also Lazy Tiles section below)
+  struct expression_traits<MyTensor> {
+      typedef MyTensor eval_type;
+  };
+
+  namespace math {
+
+  // Permutation operation
+
+  // returns a tile for which result[perm ^ i] = tile[i]
+  MyTensor permute(const MyTensor& tile,
+                   const TiledArray::Permutation& perm);
+
+  // Addition operations
+
+  // result[i] = arg1[i] + arg2[i]
+  MyTensor add(const MyTensor& arg1,
+               const MyTensor& arg2);
+  // result[i] = (arg1[i] + arg2[i]) * factor
+  MyTensor add(const MyTensor& arg1,
+               const MyTensor& arg2,
+               const MyTensor::value_type factor);
+  // result[i] = arg[i] + value
+  MyTensor add(const MyTensor& arg,
+               const MyTensor::value_type& value);
+
+  // result[perm ^ i] = arg1[i] + arg2[i]
+  MyTensor add(const MyTensor& arg1,
+               const MyTensor& arg2,
+               const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (arg1[i] + arg2[i]) * factor
+  MyTensor add(const MyTensor& arg1,
+               const MyTensor& arg2,
+               const MyTensor::numeric_type factor,
+               const TiledArray::Permutation& perm);
+  // result[perm ^ i] = arg[i] + value
+  MyTensor add(const MyTensor& arg,
+               const MyTensor::value_type& value,
+               const TiledArray::Permutation& perm);
+
+  // result[i] += arg[i]
+  void add_to(MyTensor& result,
+              const MyTensor& arg);
+  // (result[i] += arg[i]) *= factor
+  void add_to(MyTensor& result,
+              const MyTensor& arg,
+              const MyTensor::numeric_type factor);
+  // result[i] += value
+  void add_to(MyTensor& result,
+              const MyTensor::value_type& value);
+
+  // Subtraction operations
+
+  // result[i] = arg1[i] - arg2[i]
+  MyTensor subt(const MyTensor& arg1,
+                const MyTensor& arg2);
+  // result[i] = (arg1[i] - arg2[i]) * factor
+  MyTensor subt(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const MyTensor::numeric_type factor);
+  // result[i] = arg[i] - value
+  MyTensor subt(const MyTensor& arg,
+                const MyTensor::value_type& value);
+
+  // result[perm ^ i] = arg1[i] - arg2[i]
+  MyTensor subt(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const TiledArray::Permutation& perm);
+  // result[perm ^ i] = (arg1[i] - arg2[i]) * factor
+  MyTensor subt(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const MyTensor::numeric_type factor,
+                const TiledArray::Permutation& perm);
+  // result[perm ^ i] = arg[i] - value
+  MyTensor subt(const MyTensor& arg,
+                const MyTensor::value_type value,
+                const TiledArray::Permutation& perm);
+
+  // result[i] -= arg[i]
+  void subt_to(MyTensor& result,
+               const MyTensor& arg);
+  // (result[i] -= arg[i]) *= factor
+  void subt_to(MyTensor& result,
+               const MyTensor& arg,
+               const MyTensor::numeric_type factor);
+  // result[i] -= value
+  void subt_to(MyTensor& result,
+               const MyTensor::value_type& value);
+
+  // Multiplication operations
+
+  // result[i] = arg1[i] * arg2[i]
+  MyTensor mult(const MyTensor& arg1,
+                const MyTensor& arg2);
+  // result[i] = (arg1[i] * arg2[i]) * factor
+  MyTensor mult(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const MyTensor::numeric_type factor);
+
+  // result[perm ^ i] = arg1[i] * arg2[i]
+  MyTensor mult(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const TiledArray::Permutation& perm);
+  // result[perm^ i] = (arg1[i] * arg2[i]) * factor
+  MyTensor mult(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const MyTensor::numeric_type factor,
+                const TiledArray::Permutation& perm);
+
+  // result[i] *= arg[i]
+  void mult_to(MyTensor& result,
+               const MyTensor& arg);
+  // (result[i] *= arg[i]) *= factor
+  void mult_to(MyTensor& result,
+               const MyTensor& arg,
+               const MyTensor::numeric_type factor);
+
+  // Negation operations
+
+  // result[i] = -(arg[i])
+  MyTensor neg(const MyTensor& arg);
+  // result[perm ^ i] = -(arg[i])
+  MyTensor neg(const MyTensor& arg,
+               const TiledArray::Permutation& perm);
+  // result[i] = -(result[i])
+  void neg_to(MyTensor& result);
+
+  // Contraction operations
+
+  // GEMM operation with fused indices as defined by gemm_config; multiply arg1 by arg2, return the result
+  MyTensor gemm(const MyTensor& arg1,
+                const MyTensor& arg2,
+                const MyTensor::numeric_type factor,
+                const TiledArray::math::GemmHelper& gemm_config);
+
+  // GEMM operation with fused indices as defined by gemm_config; multiply left by right, store to result
+  void gemm(MyTensor& result,
+            const MyTensor& arg1,
+            const MyTensor& arg2,
+            const MyTensor::numeric_type factor,
+            const TiledArray::math::GemmHelper& gemm_config);
+
+
+  // Reduction operations
+
+  // Sum of hyper diagonal elements
+  MyTensor::numeric_type trace(const MyTensor& arg);
+  // foreach(i) result += arg[i]
+  MyTensor::numeric_type sum(const MyTensor& arg);
+  // foreach(i) result *= arg[i]
+  MyTensor::numeric_type prod(const MyTensor& arg);
+  // foreach(i) result += arg[i] * arg[i]
+  MyTensor::numeric_type norm_sqared(const MyTensor& arg);
+  // sqrt(norm_squared(arg))
+  MyTensor::numeric_type norm(const MyTensor& arg);
+  // foreach(i) result = max(result, arg[i])
+  MyTensor::numeric_type max(const MyTensor& arg);
+  // foreach(i) result = min(result, arg[i])
+  MyTensor::numeric_type min(const MyTensor& arg);
+  // foreach(i) result = max(result, abs(arg[i]))
+  MyTensor::numeric_type abs_max(const MyTensor& arg);
+  // foreach(i) result = max(result, abs(arg[i]))
+  MyTensor::numeric_type abs_min(const MyTensor& arg);
+  // foreach(i) result += left[i] * right[i]
+  MyTensor::numeric_type norm_sqared(const MyTensor& arg1, const MyTensor& arg2);
+  
+```
+
+## User-Defined Lazy Tiles
+
+Lazy tiles are used to by `TiledArray::Array` to generate data tiles that are then fed into arithmetic operations. Data tiles are generated only when they are needed and discarded immediately after use. Common uses for lazy tiles include computing tiles data on-the-fly or by reading it from disk.
+
+The main requirements of lazy tiles are:
+
+1. `typedef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
+2. `eval_type` cannot be the same object type as the lazy tile itself.
+3. `operator eval_type() const`, which is the function used to generate the data tile.
+
+Lazy tiles should have the following interface.
+
+```c++
+class MyLazyTile {
+public:
+  typedef ... eval_type; // The data tile to which this tile will be converted to; typically TiledArray::Tensor
+                         // Can instead define TiledArray::expression_traits<MyLazyTile>::eval_type
+
+  // Default constructor
+  MyLazyTile();
+
+  // Copy constructor
+  MyLazyTile(const MyLazyTile& other);
+
+  // Assignment operator
+  MyLazyTile& operator=(const MyLazyTile& other);
+
+  // Convert lazy tile to data tile
+  operator eval_type() const;
+
+  // MADNESS compliant serialization
+  template <typename Archive>
+  void serialize(const Archive&);
+
+}; // class MyLazyTile
 ```
 
 # User Defined Shapes
