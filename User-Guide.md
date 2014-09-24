@@ -2,7 +2,7 @@
 
 TiledArray is an N-dimensional, block-sparse, distributed tensor library. It is designed to allows users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. It scales from a single multicore computers to massively parallel super computers without changing code or recompiling.
 
-TiledArray is built on top of the [MADNESS](http://code.google.com/p/m-a-d-n-e-s-s/) distributed-runtime library. MADNESS provides task-based parallelism and active messaging that TiledArray users may use to implement scalable parallel programs.
+TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) distributed-runtime library. MADNESS provides task-based parallelism and active messaging that TiledArray users may use to implement scalable parallel programs.
 
 This document is intended for new users of TiledArray. It will cover basic concepts, construction of Arrays, composing tensor expressions, and accessing results.
 
@@ -86,7 +86,7 @@ Detailed descriptions and code samples for these steps are given below.
 
 ## Initializing the Parallel Runtime Environment
 
-The first step required to use TiledArray is to initialize the [MADNESS](http://code.google.com/p/m-a-d-n-e-s-s/) runtime environment.
+The first step required to use TiledArray is to initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
 
     #include <tiled_array.h> // for TiledArray library
     
