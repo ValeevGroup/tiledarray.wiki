@@ -87,19 +87,19 @@ Detailed descriptions and code samples for these steps are given below.
 ## Initializing the Parallel Runtime Environment
 
 The first step required to use TiledArray is to initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
+```c++
+#include <tiled_array.h> // for TiledArray library
 
-    #include <tiled_array.h> // for TiledArray library
-    
-    int main(int argc, char** argv) {
-      // Initialize runtime
-      madness::World& world = madness::initialize(argc, argv);
-    
-      // Do some work here.
+int main(int argc, char** argv) {
+  // Initialize runtime
+  madness::World& world = madness::initialize(argc, argv);
 
-      madness::finalize();
-      return 0;
-    }
+  // Do some work here.
 
+  madness::finalize();
+  return 0;
+}
+```
 The `world` object created in the above code sample is used to define the distributed environment in which the array object will exist. You should use the MADNESS parallel runtime to improve the performance of your applications on parallel computer systems.
 
 ## Construct an Array
@@ -110,18 +110,18 @@ To construct an `Array` object, you must provide the meta data that object. This
 
 ### TiledRange
 The tiling structure of Array is defined by a `TiledRange` object. An N-dimensional TiledRange is defined by N arrays of integers, where each integer represents the end of one tile and the beginning of the next tile. For example, the array:
-
-    tile_boundaries = {0, 4, 8, 12, 16}
-
+```
+tile_boundaries = {0, 4, 8, 12, 16}
+```
 specifies a set of 4 tiles with the boundaries:
-
-    [0,4); [4,8); [8,12); [12,16)
-
+```
+[0,4); [4,8); [8,12); [12,16)
+```
 along a single dimension. Each element of the array must be greater than the element proceeding it (`v[i+1] > v[i]`). `TiledRange` objects use a set of tile boundaries, one for each dimension, to define the complete tiling structure of the array. For example, the data for a 2D `TiledRange` that use the above tile boundaries would look like:
-
-    {{0, 4, 8, 12, 16},
-     {0, 4, 8, 12, 16}}
-
+```
+{{0, 4, 8, 12, 16},
+ {0, 4, 8, 12, 16}}
+```
 where each sub vector represents one dimension. These dimensions are specified in the order of decreasing significants (e.g. row-major for a 2D array). An `Array` with the above structure would look like:
 
 [[images/tiledrange.png|height=250px]]
@@ -129,19 +129,19 @@ where each sub vector represents one dimension. These dimensions are specified i
 which has `4 x 4` (or 16) tiles, and `16 x 16` (or 256) elements.
 
 A `TiledRange` with this tiling structure may be constructed as:
+```c++
+// Construct tile boundary vector
+std::vector<std::size_t> tile_boundaries;
+for(std::size_t i = 0; i <= 16; i += 4)
+  tile_boundaries.push_back(i);
 
-    // Construct tile boundary vector
-    std::vector<std::size_t> tile_boundaries;
-    for(std::size_t i = 0; i <= 16; i += 4)
-      tile_boundaries.push_back(i);
-    
-    // Construct a set of 1D TiledRanges
-    std::vector<TiledArray::TiledRange1>
-        ranges(2, TiledArray::TiledRange1(tile_boundaries.begin(), tile_boundaries.end()));
-    
-    // Construct the 2D TiledRange
-    TiledArray::TiledRange trange(ranges.begin(), ranges.end());
+// Construct a set of 1D TiledRanges
+std::vector<TiledArray::TiledRange1>
+    ranges(2, TiledArray::TiledRange1(tile_boundaries.begin(), tile_boundaries.end()));
 
+// Construct the 2D TiledRange
+TiledArray::TiledRange trange(ranges.begin(), ranges.end());
+```
 where `tile_boundaries` defines the boundaries of tiles along a single dimension, `ranges` is the set of tile boundaries (one per dimension), and `trange` is the tiled range object that is used to construct `Array` objects.
 
 While the above example shows a symmetric, regular tiling structure, tile dimensions do not have to be symmetric or uniform. Each dimension may have a unique tiling structure and individual tiles on a given dimension may have different sizes. You are free to specify any tiling pattern that fits your needs.
@@ -149,177 +149,177 @@ While the above example shows a symmetric, regular tiling structure, tile dimens
 ### Construct Shape
 
 Shapes can be provided by the user in two ways: an iterator list of tile indices and a bitset. The iterator list is a list of non-zero tile indices (either a coordinate index or a linear offset). With the bitset, bits for non-zero tiles are set and bits for zero tiles are not set.
+```c++
+// Create an iterator range that will iterate over the indices of local tiles
+std::vector<std::size_t> shape;
 
-    // Create an iterator range that will iterate over the indices of local tiles
-    std::vector<std::size_t> shape;
+// Make shape with every 5th tile non-zero.
+for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
+  shape.push_back(i);
+
+// Create a shape bitset
+TiledArray::detail::Bitset<> shape;
     
-    // Make shape with every 5th tile non-zero.
-    for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
-      shape.push_back(i);
-
-    // Create a shape bitset
-    TiledArray::detail::Bitset<> shape;
-    
-    // Make shape with every 5th tile non-zero.
-    for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
-      shape.set(i);
-
+// Make shape with every 5th tile non-zero.
+for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
+  shape.set(i);
+```
 ### Construct a process map
 A process map is used to determine owner of a given tile with no communication overhead. Process maps also maintain a list of local tiles (tiles owned by the current process). TiledArray provides several process maps that can be used to initialize `Array` objects. The process maps provided by TiledArray are blocked, cyclic, hashed, and replicated. With the exception of the replicated process map (which always returns the current process as the owner) a process map will always return the same owner for a given tile on any process. You may also create a custom process map class that is derived from TiledArray::Pmap.
 
 To construct a process map using one of the process map provided by tiled array:
+```c++
+const std::size_t m = 20;
+const std::size_t n = 10;
 
-    const std::size_t m = 20;
-    const std::size_t n = 10;
-    
-    std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
-        blocked_pmap(new TiledArray::detail::BlockedPmap(world, m * n));
-    
-    std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
-        cyclic_pmap(new TiledArray::detail::CyclicPmap(world, m, n));
-    
-    std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
-        hash_pmap(new TiledArray::detail::HashPmap(world, m * n));
+std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
+    blocked_pmap(new TiledArray::detail::BlockedPmap(world, m * n));
 
+std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
+    cyclic_pmap(new TiledArray::detail::CyclicPmap(world, m, n));
+
+std::shared_ptr<TiledArray::Array<double, 2>::pmap_interface>
+    hash_pmap(new TiledArray::detail::HashPmap(world, m * n));
+```
 An program is provided by TiledArray in examples/pmap_test/ that demonstrates the tile distribution that is generated by the various process map objects. You can vary the output of this program by changing the number of MPI processes when running the test program. For example, the output for 16 MPI processes looks like:
+```
+$ mpirun -n 16 pmap
+MADNESS runtime initialized with 7 threads in the pool and affinity -1 -1 -1
+Block
+ 0  0  0  0  0  0  0  0  0  0
+ 0  0  0  1  1  1  1  1  1  1
+ 1  1  1  1  1  1  2  2  2  2
+ 2  2  2  2  2  2  2  2  2  3
+ 3  3  3  3  3  3  3  3  3  3
+ 3  3  4  4  4  4  4  4  4  4
+ 4  4  4  4  4  5  5  5  5  5
+ 5  5  5  5  5  5  5  5  6  6
+ 6  6  6  6  6  6  6  6  6  6
+ 6  7  7  7  7  7  7  7  7  7
+ 7  7  7  7  8  8  8  8  8  8
+ 8  8  8  8  8  8  8  9  9  9
+ 9  9  9  9  9  9  9  9  9  9
+10 10 10 10 10 10 10 10 10 10
+10 10 10 11 11 11 11 11 11 11
+11 11 11 11 11 11 12 12 12 12
+12 12 12 12 12 12 12 12 12 13
+13 13 13 13 13 13 13 13 13 13
+13 13 14 14 14 14 14 14 14 14
+14 14 14 14 14 15 15 15 15 15
 
-    $ mpirun -n 16 pmap
-    MADNESS runtime initialized with 7 threads in the pool and affinity -1 -1 -1
-    Block
-     0  0  0  0  0  0  0  0  0  0
-     0  0  0  1  1  1  1  1  1  1
-     1  1  1  1  1  1  2  2  2  2
-     2  2  2  2  2  2  2  2  2  3
-     3  3  3  3  3  3  3  3  3  3
-     3  3  4  4  4  4  4  4  4  4
-     4  4  4  4  4  5  5  5  5  5
-     5  5  5  5  5  5  5  5  6  6
-     6  6  6  6  6  6  6  6  6  6
-     6  7  7  7  7  7  7  7  7  7
-     7  7  7  7  8  8  8  8  8  8
-     8  8  8  8  8  8  8  9  9  9
-     9  9  9  9  9  9  9  9  9  9
-    10 10 10 10 10 10 10 10 10 10
-    10 10 10 11 11 11 11 11 11 11
-    11 11 11 11 11 11 12 12 12 12
-    12 12 12 12 12 12 12 12 12 13
-    13 13 13 13 13 13 13 13 13 13
-    13 13 14 14 14 14 14 14 14 14
-    14 14 14 14 14 15 15 15 15 15
+0: { 0 1 2 3 4 5 6 7 8 9 10 11 12 }
+1: { 13 14 15 16 17 18 19 20 21 22 23 24 25 }
+2: { 26 27 28 29 30 31 32 33 34 35 36 37 38 }
+3: { 39 40 41 42 43 44 45 46 47 48 49 50 51 }
+4: { 52 53 54 55 56 57 58 59 60 61 62 63 64 }
+5: { 65 66 67 68 69 70 71 72 73 74 75 76 77 }
+6: { 78 79 80 81 82 83 84 85 86 87 88 89 90 }
+7: { 91 92 93 94 95 96 97 98 99 100 101 102 103 }
+8: { 104 105 106 107 108 109 110 111 112 113 114 115 116 }
+9: { 117 118 119 120 121 122 123 124 125 126 127 128 129 }
+10: { 130 131 132 133 134 135 136 137 138 139 140 141 142 }
+11: { 143 144 145 146 147 148 149 150 151 152 153 154 155 }
+12: { 156 157 158 159 160 161 162 163 164 165 166 167 168 }
+13: { 169 170 171 172 173 174 175 176 177 178 179 180 181 }
+14: { 182 183 184 185 186 187 188 189 190 191 192 193 194 }
+15: { 195 196 197 198 199 }
 
-    0: { 0 1 2 3 4 5 6 7 8 9 10 11 12 }
-    1: { 13 14 15 16 17 18 19 20 21 22 23 24 25 }
-    2: { 26 27 28 29 30 31 32 33 34 35 36 37 38 }
-    3: { 39 40 41 42 43 44 45 46 47 48 49 50 51 }
-    4: { 52 53 54 55 56 57 58 59 60 61 62 63 64 }
-    5: { 65 66 67 68 69 70 71 72 73 74 75 76 77 }
-    6: { 78 79 80 81 82 83 84 85 86 87 88 89 90 }
-    7: { 91 92 93 94 95 96 97 98 99 100 101 102 103 }
-    8: { 104 105 106 107 108 109 110 111 112 113 114 115 116 }
-    9: { 117 118 119 120 121 122 123 124 125 126 127 128 129 }
-    10: { 130 131 132 133 134 135 136 137 138 139 140 141 142 }
-    11: { 143 144 145 146 147 148 149 150 151 152 153 154 155 }
-    12: { 156 157 158 159 160 161 162 163 164 165 166 167 168 }
-    13: { 169 170 171 172 173 174 175 176 177 178 179 180 181 }
-    14: { 182 183 184 185 186 187 188 189 190 191 192 193 194 }
-    15: { 195 196 197 198 199 }
-    
-    
-    Cyclic
-     0  1  2  0  1  2  0  1  2  0 
-     3  4  5  3  4  5  3  4  5  3 
-     6  7  8  6  7  8  6  7  8  6 
-     9 10 11  9 10 11  9 10 11  9 
-    12 13 14 12 13 14 12 13 14 12 
-     0  1  2  0  1  2  0  1  2  0
-     3  4  5  3  4  5  3  4  5  3
-     6  7  8  6  7  8  6  7  8  6
-     9 10 11  9 10 11  9 10 11  9 
-    12 13 14 12 13 14 12 13 14 12 
-     0  1  2  0  1  2  0  1  2  0 
-     3  4  5  3  4  5  3  4  5  3 
-     6  7  8  6  7  8  6  7  8  6 
-     9 10 11  9 10 11  9 10 11  9 
-    12 13 14 12 13 14 12 13 14 12 
-     0  1  2  0  1  2  0  1  2  0 
-     3  4  5  3  4  5  3  4  5  3 
-     6  7  8  6  7  8  6  7  8  6 
-     9 10 11  9 10 11  9 10 11  9 
-    12 13 14 12 13 14 12 13 14 12 
-    
-    0: { 0 3 6 9 50 53 56 59 100 103 106 109 150 153 156 159 }
-    1: { 1 4 7 51 54 57 101 104 107 151 154 157 }
-    2: { 2 5 8 52 55 58 102 105 108 152 155 158 }
-    3: { 10 13 16 19 60 63 66 69 110 113 116 119 160 163 166 169 }
-    4: { 11 14 17 61 64 67 111 114 117 161 164 167 }
-    5: { 12 15 18 62 65 68 112 115 118 162 165 168 }
-    6: { 20 23 26 29 70 73 76 79 120 123 126 129 170 173 176 179 }
-    7: { 21 24 27 71 74 77 121 124 127 171 174 177 }
-    8: { 22 25 28 72 75 78 122 125 128 172 175 178 }
-    9: { 30 33 36 39 80 83 86 89 130 133 136 139 180 183 186 189 }
-    10: { 31 34 37 81 84 87 131 134 137 181 184 187 }
-    11: { 32 35 38 82 85 88 132 135 138 182 185 188 }
-    12: { 40 43 46 49 90 93 96 99 140 143 146 149 190 193 196 199 }
-    13: { 41 44 47 91 94 97 141 144 147 191 194 197 }
-    14: { 42 45 48 92 95 98 142 145 148 192 195 198 }
-    15: { }
-    
-    
-    Hash
-     8  8  2 12  9  7  4  9 13 15 
-     4 14 10 13 14 15  9  7  1  5 
-    11  1 13  1 11  1  8 13  6  2 
-     2  6 13 12 14 12 11  2  9  3 
-     8  5 11 11 14  2 12  2  4  8 
-    11  9  1 14 13 15  4  1  6  1 
-    14 12  4  6 12  1 13  1  1 10 
-     8  7 14  5  2  7 13  4  8  9 
-     4 13  9  9 12  7  4  2 14  8 
-    15  8 11 11 14  9  0  2  0  4 
-    14  9  0  3  3 10  4 12  3  8 
-     2  9  6  9  7  7 11 11 14 10 
-     3 12 13 13 15 11 11 14  7  8 
-    11 13  4 13 14 11  9  3  5 14 
-     9 11 13  6  8 14 12  0  0  5 
-     6  7  9  9  9  0 10 10  8  5 
-     6  1 11 12 12 12 10  3  6  7 
-    15  2  6  1 10  2  4  1  5  1 
-    12 10  8  0 10  2 15 13 12  1 
-     5  8 14 15  8 14  4  5  1  6 
-    
-    0: { 96 98 102 147 148 155 183 }
-    1: { 18 21 23 25 52 57 59 65 67 68 161 173 177 179 189 198 }
-    2: { 2 29 30 37 45 47 74 87 97 110 171 175 185 }
-    3: { 39 103 104 108 120 137 167 }
-    4: { 6 10 48 56 62 77 80 86 99 106 132 176 196 }
-    5: { 19 41 73 138 149 159 178 190 197 }
-    6: { 28 31 58 63 112 143 150 160 168 172 199 }
-    7: { 5 17 71 75 85 114 115 128 151 169 }
-    8: { 0 1 26 40 49 70 78 89 91 109 129 144 158 182 191 194 }
-    9: { 4 7 16 38 51 79 82 83 95 101 111 113 136 140 152 153 154 }
-    10: { 12 69 105 119 156 157 166 174 181 184 }
-    11: { 20 24 36 42 43 50 92 93 116 117 125 126 130 135 141 162 }
-    12: { 3 33 35 46 61 64 84 107 121 146 163 164 165 180 188 }
-    13: { 8 13 22 27 32 54 66 76 81 122 123 131 133 142 187 }
-    14: { 11 14 34 44 53 60 72 88 94 100 118 127 134 139 145 192 195 }
-    15: { 9 15 55 90 124 170 186 193 }
 
+Cyclic
+ 0  1  2  0  1  2  0  1  2  0 
+ 3  4  5  3  4  5  3  4  5  3 
+ 6  7  8  6  7  8  6  7  8  6 
+ 9 10 11  9 10 11  9 10 11  9 
+12 13 14 12 13 14 12 13 14 12 
+ 0  1  2  0  1  2  0  1  2  0
+ 3  4  5  3  4  5  3  4  5  3
+ 6  7  8  6  7  8  6  7  8  6
+ 9 10 11  9 10 11  9 10 11  9 
+12 13 14 12 13 14 12 13 14 12 
+ 0  1  2  0  1  2  0  1  2  0 
+ 3  4  5  3  4  5  3  4  5  3 
+ 6  7  8  6  7  8  6  7  8  6 
+ 9 10 11  9 10 11  9 10 11  9 
+12 13 14 12 13 14 12 13 14 12 
+ 0  1  2  0  1  2  0  1  2  0 
+ 3  4  5  3  4  5  3  4  5  3 
+ 6  7  8  6  7  8  6  7  8  6 
+ 9 10 11  9 10 11  9 10 11  9 
+12 13 14 12 13 14 12 13 14 12 
+
+0: { 0 3 6 9 50 53 56 59 100 103 106 109 150 153 156 159 }
+1: { 1 4 7 51 54 57 101 104 107 151 154 157 }
+2: { 2 5 8 52 55 58 102 105 108 152 155 158 }
+3: { 10 13 16 19 60 63 66 69 110 113 116 119 160 163 166 169 }
+4: { 11 14 17 61 64 67 111 114 117 161 164 167 }
+5: { 12 15 18 62 65 68 112 115 118 162 165 168 }
+6: { 20 23 26 29 70 73 76 79 120 123 126 129 170 173 176 179 }
+7: { 21 24 27 71 74 77 121 124 127 171 174 177 }
+8: { 22 25 28 72 75 78 122 125 128 172 175 178 }
+9: { 30 33 36 39 80 83 86 89 130 133 136 139 180 183 186 189 }
+10: { 31 34 37 81 84 87 131 134 137 181 184 187 }
+11: { 32 35 38 82 85 88 132 135 138 182 185 188 }
+12: { 40 43 46 49 90 93 96 99 140 143 146 149 190 193 196 199 }
+13: { 41 44 47 91 94 97 141 144 147 191 194 197 }
+14: { 42 45 48 92 95 98 142 145 148 192 195 198 }
+15: { }
+
+
+Hash
+ 8  8  2 12  9  7  4  9 13 15 
+ 4 14 10 13 14 15  9  7  1  5 
+11  1 13  1 11  1  8 13  6  2 
+ 2  6 13 12 14 12 11  2  9  3 
+ 8  5 11 11 14  2 12  2  4  8 
+11  9  1 14 13 15  4  1  6  1 
+14 12  4  6 12  1 13  1  1 10 
+ 8  7 14  5  2  7 13  4  8  9 
+ 4 13  9  9 12  7  4  2 14  8 
+15  8 11 11 14  9  0  2  0  4 
+14  9  0  3  3 10  4 12  3  8 
+ 2  9  6  9  7  7 11 11 14 10 
+ 3 12 13 13 15 11 11 14  7  8 
+11 13  4 13 14 11  9  3  5 14 
+ 9 11 13  6  8 14 12  0  0  5 
+ 6  7  9  9  9  0 10 10  8  5 
+ 6  1 11 12 12 12 10  3  6  7 
+15  2  6  1 10  2  4  1  5  1 
+12 10  8  0 10  2 15 13 12  1 
+ 5  8 14 15  8 14  4  5  1  6 
+    
+0: { 96 98 102 147 148 155 183 }
+1: { 18 21 23 25 52 57 59 65 67 68 161 173 177 179 189 198 }
+2: { 2 29 30 37 45 47 74 87 97 110 171 175 185 }
+3: { 39 103 104 108 120 137 167 }
+4: { 6 10 48 56 62 77 80 86 99 106 132 176 196 }
+5: { 19 41 73 138 149 159 178 190 197 }
+6: { 28 31 58 63 112 143 150 160 168 172 199 }
+7: { 5 17 71 75 85 114 115 128 151 169 }
+8: { 0 1 26 40 49 70 78 89 91 109 129 144 158 182 191 194 }
+9: { 4 7 16 38 51 79 82 83 95 101 111 113 136 140 152 153 154 }
+10: { 12 69 105 119 156 157 166 174 181 184 }
+11: { 20 24 36 42 43 50 92 93 116 117 125 126 130 135 141 162 }
+12: { 3 33 35 46 61 64 84 107 121 146 163 164 165 180 188 }
+13: { 8 13 22 27 32 54 66 76 81 122 123 131 133 142 187 }
+14: { 11 14 34 44 53 60 72 88 94 100 118 127 134 139 145 192 195 }
+15: { 9 15 55 90 124 170 186 193 }
+```
 ### Construct an Array
 Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct an `Array` object. When constructing `Array` objects, the user must ensure that all arguments are identical.
+```c++
+// Construct a dense array with the default process map
+TiledArray::Array<double, 4> a1(world, trange);
 
-    // Construct a dense array with the default process map
-    TiledArray::Array<double, 4> a1(world, trange);
-    
-    // Construct a dense array with a user specified process map
-    TiledArray::Array<double, 4> a2(world, trange, pmap);
-    
-    
-    // Construct a sparse array with the default process map
-    TiledArray::Array<double, 4> a3(world, trange, shape.begin(), shape.end());
-    
-    // Construct a sparse array with a user specified process map
-    TiledArray::Array<double, 4> a4(world, trange, shape.begin(), shape.end(), pmap);
+// Construct a dense array with a user specified process map
+TiledArray::Array<double, 4> a2(world, trange, pmap);
 
+
+// Construct a sparse array with the default process map
+TiledArray::Array<double, 4> a3(world, trange, shape);
+
+// Construct a sparse array with a user specified process map
+TiledArray::Array<double, 4> a4(world, trange, shape, pmap);
+```
 ## Initializing Tiles 
 
 There are several methods available to initialize array tiles. Users can initialize tiles by calling a `Array::set` with index and
@@ -331,205 +331,204 @@ The preferred method is to construct tiles via MADNESS tasks and provide a `madn
 
 ### Initialize Arrays with Tensor Objects
 The first method is to explicitly initialize each local tile. The outer loop in this example iterates over only the local tiles of `array`. The inner loop iterates over the elements of each tile and assigns a value of 0.0.
+```c++
+// Add local tiles
+for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
+  // Construct a tile
+  Array<double, 4>::value_type tile(array.trange().make_tile_range(it.ordinal()));
 
-    // Add local tiles
-    for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
-      // Construct a tile
-      Array<double, 4>::value_type tile(array.trange().make_tile_range(it.ordinal()));
-    
-      // Fill tile with data
-      for(std::size_t i = 0; i < tile.size(); ++i)
-        tile[i] = 0.0;
-    
-      // Insert the tile into the array
-      *it = tile;
-    }
+  // Fill tile with data
+  for(std::size_t i = 0; i < tile.size(); ++i)
+    tile[i] = 0.0;
 
+  // Insert the tile into the array
+  *it = tile;
+}
+```
 You can also initialize tile elements using a coordinate index instead of an integral index. The following example is equivalent to the previous example, except the tile elements are accessed via a coordinate index.
+```c++
+// Add local tiles
+for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
+  // Construct a tile
+  Array<double, 4>::value_type tile(array.trange().make_tile_range(it.ordinal()));
 
-    // Add local tiles
-    for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
-      // Construct a tile
-      Array<double, 4>::value_type tile(array.trange().make_tile_range(it.ordinal()));
-    
-      // Store a reference to the start and finish array of the tile
-      // Note: This is done for convenience.
-      const Array<double, 4>::range_type::size_array& start =
-          tile.range().start();
-      const Array<double, 4>::range_type::size_array& finish =
-          tile.range().finish();
-    
-      // Fill tile with data
-      std::vector<std::size_t> i(4, 0ul);
-      for(i[0] = start[0]; i[0] < finish[0]; ++i[0])
-        for(i[1] = start[1]; i[1] < finish[1]; ++i[1])
-          for(i[2] = start[2]; i[2] < finish[2]; ++i[2])
-            for(i[3] = start[3]; i[3] < finish[3]; ++i[3])
-              tile[i] = 0.0;
-    
-      // Insert the tile into the array
-      *it = tile;
-    }
+  // Store a reference to the start and finish array of the tile
+  // Note: This is done for convenience.
+  const Array<double, 4>::range_type::size_array& start =
+      tile.range().start();
+  const Array<double, 4>::range_type::size_array& finish =
+      tile.range().finish();
 
+  // Fill tile with data
+  std::vector<std::size_t> i(4, 0ul);
+  for(i[0] = start[0]; i[0] < finish[0]; ++i[0])
+    for(i[1] = start[1]; i[1] < finish[1]; ++i[1])
+      for(i[2] = start[2]; i[2] < finish[2]; ++i[2])
+        for(i[3] = start[3]; i[3] < finish[3]; ++i[3])
+          tile[i] = 0.0;
+
+  // Insert the tile into the array
+  *it = tile;
+}
+```
 We can also construct the tiles in parallel with MADNESS tasks. To do this we need to define a task function that will generate tiles. For example:
+```c++
+// Construct a fourth-order tensor tile that is filled with zeros
+TiledArray::Array<double,4>::value_type
+make_tile(Array<double, 4>::range_type& range) {
+  // Construct a tile
+  Array<double, 4>::value_type tile(range);
 
-    // Construct a fourth-order tensor tile that is filled with zeros
-    TiledArray::Array<double,4>::value_type
-    make_tile(Array<double, 4>::range_type& range) {
-      // Construct a tile
-      Array<double, 4>::value_type tile(range);
-    
-      // Fill tile with data
-      for(std::size_t i = 0; i < tile.size(); ++i)
-        tile[i] = 0.0;
-    
-      return tile;
-    }
+  // Fill tile with data
+  for(std::size_t i = 0; i < tile.size(); ++i)
+    tile[i] = 0.0;
 
+  return tile;
+}
+```
 Using `make_tile()`, the first example can be rewritten to generate tiles in parallel.
+```c++
+// Add local tiles
+for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
+  // Construct a tile using a MADNESS task.
+  madness::Future<Array<double, 4>::value_type> tile =
+      world.taskq.add(& make_tile, array.trange().make_tile_range(it.ordinal()));
 
-    // Add local tiles
-    for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
-      // Construct a tile using a MADNESS task.
-      madness::Future<Array<double, 4>::value_type> tile =
-          world.taskq.add(& make_tile, array.trange().make_tile_range(it.ordinal()));
-    
-      // Insert the tile into the array
-      *it = tile;
-    }
-
+  // Insert the tile into the array
+  *it = tile;
+}
+```
 ### Optimized Tile Initialization
 
 In the above example, we generated one task per tile. However, there is a small overhead associated with generating and running a task. If the tiles are very small and/or the time required to initialize a tile is very small, then the overhead from creating and running tasks may cause your application to run slower in parallel than serially. To alleviate this problem we need to create tasks that initialize several tiles at once.
 
 The example below, does this by recursively dividing an iterator range in half until the number of elements in the range is less than or equal to `block_size`. Once the size of the iterator range is small enough, the task will initialize the tiles in the iterator subrange. You do not want to make block size too small or too big, but it is usually fairly easy to achieve optimal performance.
+```c++
+void make_array(Array<double,4> &array, std::size_t block_size) {
+  make_tile_task(array, array.begin(), array.end(), block_size);
+}
 
-    void make_array(Array<double,4> &array, std::size_t block_size) {
-      make_tile_task(array, array.begin(), array.end(), block_size);
-    }
-    
-    template <typename Iterator>
-    void make_tile_task(Array<double,4> &array, Iterator first, Iterator last, const std::size_t block_size){
-      //Generate a madness task to make tile.  This assumes you defined the trange for array elsewhere. 
-      array.get_world().taskq.add(& make_tile<Iterator>, array, first, last, Block_size);
-    }
-    
-    // Construct a fourth-order tensor tile that is filled with zeros
-    template <typename Iterator>
-    void make_tile(
-                   Array<double,4>& array,
-                   Iterator first, 
-                   Iterator last,
-                   const std::size_t block_size)
-    {
+template <typename Iterator>
+void make_tile_task(Array<double,4> &array, Iterator first, Iterator last, const std::size_t block_size){
+  //Generate a madness task to make tile.  This assumes you defined the trange for array elsewhere. 
+  array.get_world().taskq.add(& make_tile<Iterator>, array, first, last, Block_size);
+}
 
-      //Make tasks that generate more than one tile.
-      std::size_t size = std::distance(first, last);
-      while(size > block_size) {
-        // Divide the iterator range in half, middle = (last - first)/2
-        Iterator middle = first; 
-        size /= 2;
-        std::advance(middle, size);
-    
-        // Construct a task to evaluate middle to last
-        make_tile_task(array, middle, last, block_size);
-    
-        // This task will now evaluate first to middle
-        last = middle;
-      }// This loop uses tasks to generates tasks.
-       // once the size is small enough then use the current task to assign tiles. 
-    
-      // Assign portion of array 
-      for(; first != last; ++first) {
-    
-        // Construct tile
-        Array<double,4>::value_type
-            tile(array.trange().make_tiled_range(first.ordinal()));
-    
-        // Fill tile with your data, here it is 0's 
-        for(std::size_t i = 0, i < tile.size(); ++i)
-          tile[i] = 0.0;
-    
-        // Add the tile to the array
-        *first = tile;
-      }
-    }
+// Construct a fourth-order tensor tile that is filled with zeros
+template <typename Iterator>
+void make_tile(
+               Array<double,4>& array,
+               Iterator first, 
+               Iterator last,
+               const std::size_t block_size)
+{
+  //Make tasks that generate more than one tile.
+  std::size_t size = std::distance(first, last);
+  while(size > block_size) {
+    // Divide the iterator range in half, middle = (last - first)/2
+    Iterator middle = first; 
+    size /= 2;
+    std::advance(middle, size);
 
+    // Construct a task to evaluate middle to last
+    make_tile_task(array, middle, last, block_size);
+
+    // This task will now evaluate first to middle
+    last = middle;
+  }// This loop uses tasks to generates tasks.
+   // once the size is small enough then use the current task to assign tiles. 
+
+  // Assign portion of array 
+  for(; first != last; ++first) {
+
+  // Construct tile
+  Array<double,4>::value_type
+      tile(array.trange().make_tiled_range(first.ordinal()));
+
+  // Fill tile with your data, here it is 0's 
+  for(std::size_t i = 0, i < tile.size(); ++i)
+    tile[i] = 0.0;
+
+    // Add the tile to the array
+    *first = tile;
+  }
+}
+```
 # Complete Example Program
 This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction.
+```c++
+#include <tiled_array.h> // for TiledArray library
 
-    #include <tiled_array.h> // for TiledArray library
-    
-    namespace TA = TiledArray;
-    
-    // Construct a second-order tensor tile that is filled with v
-    TA::Array<double,2>::value_type
-    make_tile(TA::Array<double, 2>::range_type& range, const double v) {
-      // Construct a tile
-      TA::Array<double, 2>::value_type tile(range);
-      std::fill(tile.begin(), tile.end(), v);
-    
-      return tile;
-    }
-    
-    // Fill array x with value v
-    void init_array(TA::Array<double, 2>& x, const double v) {
-      // Add local tiles to a
-      for(TA::Array<double, 4>::iterator it = x.begin(); it != x.end(); ++it) {
-        // Construct a tile using a MADNESS task.
-        madness::Future<TA::Array<double, 2>::value_type> tile =
-            x.get_world().taskq.add(& make_tile, x.trange().make_tile_range(it.ordinal()), v);
-    
-        // Insert the tile into the array
-        *it = tile;
-      }
-    }
-    
-    int main(int argc, char** argv) {
-      // Initialize runtime
-      madness::World& world = madness::initialize(argc, argv);
-    
-      // Construct tile boundary vector
-      std::vector<std::size_t> tile_boundaries;
-      for(std::size_t i = 0; i <= 16; i += 4)
-        tile_boundaries.push_back(i);
-    
-      // Construct a set of TiledRange1's
-      std::vector<TiledArray::TiledRange1>
-        ranges(2, TiledArray::TiledRange1(tile_boundaries.begin(), tile_boundaries.end()));
-    
-      // Construct the 2D TiledRange
-      TA::TiledRange trange(ranges.begin(), ranges.end());
-    
-      // Construct array objects.
-      TA::Array<double, 2> a(world, trange);
-      TA::Array<double, 2> b(world, trange);
-      TA::Array<double, 2> c(world, trange);
-    
-      // Initialize a and b.
-      init_array(a, 3.0);
-      init_array(b, 2.0);
-   
-      // Print the content of input tensors, a and b.
-      if(world.rank() == 0) {
-        std::cout << "a = \n" << a << "\n";
-        std::cout << "b = \n" << b << "\n";
-      }
-    
-      // Compute the contraction c(m,n) = sum_k a(m,k) * b(k,n)
-      c("m,n") = a("m,k") * b("k,n");
-    
-      // Print the result tensor, c.
-      if(world.rank() == 0)
-        std::cout << "c = \n" << c << "\n";
-    
-      // Wait for all the computation to complete before exiting
-      world.gop.fence();
-    
-      madness::finalize();
-      return 0;
-    }
+namespace TA = TiledArray;
 
+// Construct a second-order tensor tile that is filled with v
+TA::Array<double,2>::value_type
+make_tile(TA::Array<double, 2>::range_type& range, const double v) {
+  // Construct a tile
+  TA::Array<double, 2>::value_type tile(range);
+  std::fill(tile.begin(), tile.end(), v);
+
+  return tile;
+}
+
+// Fill array x with value v
+void init_array(TA::Array<double, 2>& x, const double v) {
+  // Add local tiles to a
+  for(TA::Array<double, 4>::iterator it = x.begin(); it != x.end(); ++it) {
+    // Construct a tile using a MADNESS task.
+    madness::Future<TA::Array<double, 2>::value_type> tile =
+        x.get_world().taskq.add(& make_tile, x.trange().make_tile_range(it.ordinal()), v);
+
+    // Insert the tile into the array
+    *it = tile;
+  }
+}
+
+int main(int argc, char** argv) {
+  // Initialize runtime
+  madness::World& world = madness::initialize(argc, argv);
+
+  // Construct tile boundary vector
+  std::vector<std::size_t> tile_boundaries;
+  for(std::size_t i = 0; i <= 16; i += 4)
+    tile_boundaries.push_back(i);
+
+  // Construct a set of TiledRange1's
+  std::vector<TiledArray::TiledRange1>
+    ranges(2, TiledArray::TiledRange1(tile_boundaries.begin(), tile_boundaries.end()));
+
+  // Construct the 2D TiledRange
+  TA::TiledRange trange(ranges.begin(), ranges.end());
+
+  // Construct array objects.
+  TA::Array<double, 2> a(world, trange);
+  TA::Array<double, 2> b(world, trange);
+  TA::Array<double, 2> c(world, trange);
+
+  // Initialize a and b.
+  init_array(a, 3.0);
+  init_array(b, 2.0);
+
+  // Print the content of input tensors, a and b.
+  if(world.rank() == 0) {
+    std::cout << "a = \n" << a << "\n";
+    std::cout << "b = \n" << b << "\n";
+  }
+
+  // Compute the contraction c(m,n) = sum_k a(m,k) * b(k,n)
+  c("m,n") = a("m,k") * b("k,n");
+
+  // Print the result tensor, c.
+  if(world.rank() == 0)
+    std::cout << "c = \n" << c << "\n";
+
+  // Wait for all the computation to complete before exiting
+  world.gop.fence();
+
+  madness::finalize();
+  return 0;
+}
+```
 ### Constructing Replicated Arrays
 
 There are two methods for generating replicated Arrays. The first method distributes computation, where data for each tile is generated on one node and distributed to all other nodes. The communication cost for this method is `O(n(n-1))`. This type of construction is appropriate when the data is small but expensive to compute.
@@ -541,59 +540,60 @@ If you want to use a hybrid approach, where each tile is computed on a small sub
 #### Distributed Computation
 
 The procedure for constructing a replicated array with distributed computation is the same as constructing other replicated arrays, except `Array::make_replicated()` is called after the local tiles have been inserted into the array.
+```c++
+// Construct a distributed array.
+TiledArray::Array<double, 4> array(world, trange);
 
-    // Construct a distributed array.
-    TiledArray::Array<double, 4> array(world, trange);
-    
-    // Create an iterator range that will iterate over the indices of local tiles
-    Array<double, 4>::pmap_interface::const_iterator it = array.get_pmap()->begin();
-    Array<double, 4>::pmap_interface::const_iterator end = array.get_pmap()->end();
-    
-    // Add local tiles
-    for(; it != end; ++it) {
-      // Construct a tile using a MADNESS task.
-      madness::Future<Array<double, 4>::value_type> tile =
-          world.taskq.add(& make_tile, array.trange().make_tile_range(*it));
-    
-      // Insert the tile into the array
-      array.set(*it, tile);
-    }
-    
-    // Convert the distributed array to a replicated array,
-    // add distribute data.
-    array.make_replicated();
+// Create an iterator range that will iterate over the indices of local tiles
+Array<double, 4>::pmap_interface::const_iterator it = array.get_pmap()->begin();
+Array<double, 4>::pmap_interface::const_iterator end = array.get_pmap()->end();
 
+// Add local tiles
+for(; it != end; ++it) {
+  // Construct a tile using a MADNESS task.
+  madness::Future<Array<double, 4>::value_type> tile =
+      world.taskq.add(& make_tile, array.trange().make_tile_range(*it));
+
+  // Insert the tile into the array
+  array.set(*it, tile);
+}
+
+// Convert the distributed array to a replicated array,
+// add distribute data.
+array.make_replicated();
+```
 #### Replicated Computation
 
 The procedure for constructing a replicated array with replicated computation is similar to the distributed computation method, except the array is constructed with a replicated process map (pmap).
+```c++
+// Construct a replicated array.
+std::shared_ptr<TiledArray<double, 4>::pmap_interface> replicated_pmap =
+    new TiledArray::ReplicatedPmap(world, trange.tiling().volume());
+TiledArray::Array<double, 4> array(world, trange, replicated_pmap);
 
-    // Construct a replicated array.
-    std::shared_ptr<TiledArray<double, 4>::pmap_interface> replicated_pmap =
-        new TiledArray::ReplicatedPmap(world, trange.tiling().volume());
-    TiledArray::Array<double, 4> array(world, trange, replicated_pmap);
-    
-    // Add all tiles
-    for(Array<double, 4>::size_type i = 0; i < array.size(); ++i) {
-      // Construct a tile using a MADNESS task.
-      madness::Future<Array<double, 4>::value_type> tile =
-          world.taskq.add(& make_tile, array.trange().make_tile_range(i));
-    
-      // Insert the tile into the array
-      array.set(i, tile);
-    }
+// Add all tiles
+for(Array<double, 4>::size_type i = 0; i < array.size(); ++i) {
+  // Construct a tile using a MADNESS task.
+  madness::Future<Array<double, 4>::value_type> tile =
+      world.taskq.add(& make_tile, array.trange().make_tile_range(i));
 
+  // Insert the tile into the array
+  array.set(i, tile);
+}
+```
 # Tensor Expressions
 
 Examples of tensor expression:
+```c++
+E("i,j") = 2.0 * A("i,k") * B("k,j") + C("k,j") * D("k,i");
 
-    E("i,j") = 2.0 * A("i,k") * B("k,j") + C("k,j") * D("k,i");
-    
-    C("i,j") = A("i,j") + B("i,j");
-    
-    B("i,j") = -A("i,j");
-    
-    C("i,j") = multiply(A("i,j"), B("i,j"));
-    
-    double x = dot(A("i,j"), B("j,i"));
-    
-    double n = norm2(A("i,j"));
+C("i,j") = A("i,j") + B("i,j");
+
+B("i,j") = -A("i,j");
+
+C("i,j") = multiply(A("i,j"), B("i,j"));
+
+double x = A("i,j").dot(B("j,i"));
+
+double n = A("i,j").norm2();
+```
