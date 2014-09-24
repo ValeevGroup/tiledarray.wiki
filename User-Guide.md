@@ -104,11 +104,11 @@ The `world` object created in the above code sample is used to define the distri
 
 ## Construct an Array
 To construct an `Array` object, you must provide the meta data that object. This includes a:
-* `TiledRange` object
-* shape vector (sparse arrays only)
-* process map object (optional)
+* [`TiledRange` object](Construct TiledRange object)
+* [process map object](Construct a Process Map Object) (optional)
+* [`TiledArray::SparseShape` object](Construct Shape Object) (block-sparse arrays only)
 
-### TiledRange
+### Construct TiledRange object
 The tiling structure of Array is defined by a `TiledRange` object. An N-dimensional TiledRange is defined by N arrays of integers, where each integer represents the end of one tile and the beginning of the next tile. For example, the array:
 ```
 tile_boundaries = {0, 4, 8, 12, 16}
@@ -146,28 +146,12 @@ where `tile_boundaries` defines the boundaries of tiles along a single dimension
 
 While the above example shows a symmetric, regular tiling structure, tile dimensions do not have to be symmetric or uniform. Each dimension may have a unique tiling structure and individual tiles on a given dimension may have different sizes. You are free to specify any tiling pattern that fits your needs.
 
-### Construct Shape
+### Construct a Process Map Object
+A process map is used to determine owner of a given tile with requiring communication between processes. Process maps also maintain a list of local tiles (tiles owned by the current process). TiledArray provides several different types process maps that can be used to initialize `Array` objects. The process maps provided by TiledArray are blocked, block-cyclic, hashed, and replicated. With the exception of the replicated process map (which always returns the current process as the owner) a process map will always return the same owner for a given tile on any process. You may also create a custom process map class that is derived from TiledArray::Pmap.
 
-Shapes can be provided by the user in two ways: an iterator list of tile indices and a bitset. The iterator list is a list of non-zero tile indices (either a coordinate index or a linear offset). With the bitset, bits for non-zero tiles are set and bits for zero tiles are not set.
-```c++
-// Create an iterator range that will iterate over the indices of local tiles
-std::vector<std::size_t> shape;
+**Note**: You are not required to explicitly construct a process map for an `Array` object as the `Array` object will construct one for you if none is provided. You may want to construct a process map yourself if you require a particular data layout. Process maps can also be used aid in the distribution of work among processes before your array object is constructed (this may be useful when constructing sparse shapes).
 
-// Make shape with every 5th tile non-zero.
-for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
-  shape.push_back(i);
-
-// Create a shape bitset
-TiledArray::detail::Bitset<> shape;
-    
-// Make shape with every 5th tile non-zero.
-for(std::vector<std::size_t> i = 0; i < trange.tiling().volume(); i += 5)
-  shape.set(i);
-```
-### Construct a process map
-A process map is used to determine owner of a given tile with no communication overhead. Process maps also maintain a list of local tiles (tiles owned by the current process). TiledArray provides several process maps that can be used to initialize `Array` objects. The process maps provided by TiledArray are blocked, cyclic, hashed, and replicated. With the exception of the replicated process map (which always returns the current process as the owner) a process map will always return the same owner for a given tile on any process. You may also create a custom process map class that is derived from TiledArray::Pmap.
-
-To construct a process map using one of the process map provided by tiled array:
+To construct a process map using one of the process map provided by TiledArray:
 ```c++
 const std::size_t m = 20;
 const std::size_t n = 10;
@@ -304,6 +288,91 @@ Hash
 14: { 11 14 34 44 53 60 72 88 94 100 118 127 134 139 145 192 195 }
 15: { 9 15 55 90 124 170 186 193 }
 ```
+### Construct Shape Object
+
+TiledArray supports two types of shapes: dense and sparse. If you arrays are dense, the default, then you do not need to provide a shape object when constructing your arrays. However, if you need block-sparse arrays, you must provide a `TiledArray::SparseShape` object to the `TiledArray::Array` constructor.
+
+The steps required to initialize a sparse shape are:
+
+1. Set the zero tile threshold
+2. Construct a [TiledRange](TiledRange) object
+3. Construct a [process map](Construct a process map) (optional)
+
+#### Zero-Tile Threshold
+
+The zero-tile threshold is used to determine whether a tile zero or non-zero. A tile is considered to be zero if the 2-norm of the tile divided by the number of elements in the tile is less than the given threshold. That is:
+```c++
+tile.norm() / tile.range().volume() < TiledArray::SparseShape::threshold()
+```
+To set the zero-tile threshold call:
+```c++
+TiledArray::SparseShape::threshold(my_theshold);
+```
+where `my_theshold` is the zero threshold you specify for your application. This threshold is a global value and is used for all `SparseShape` objects. Because the zero-tile threshold is shared by all shapes, it is recommended that you set this value only once at the beginning of your program. If you change the threshold during the execution of your application, it affect all subsequent zero-tile checks but it will not change shape data. You are responsible for ensuring that changes the the threshold value during execution do not adversely affect your application.
+
+#### Distributed SparseShape Construction
+
+With distributed SparseShape construction, the shape data is partially initialized on each processes. With this method, only set tile norms for **local** tiles, otherwise the norm data stored in shape will be artificially inflated.
+
+The advantage of this method is that computation of tile norms is distributed among all processes, but requires communication between processes. Distributed construction is preferred when the cost of recomputing tile norms on all processes is too high or impractical. The tile norms are shared among processes by the `TiledArray::SparseShape` constructor via an all-reduce summation.
+
+With distributed construction, it is convenient to use a process map to help partition the work load. The process map can, then be used to construct `TiledArray::Array` objects.
+```c++
+// User provided tile factory function.
+Tensor<double> make_tile(const TiledArray::Range& range);
+
+// ...
+
+TiledArray::Tensor<float> tile_norms(trange.tiles());
+for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
+  if(pmap->is_local(i)) {
+    Tensor<double> tile = make_tile(trange.make_tile_range(i));
+
+    tile_norm[i] = tile.norm();
+  
+    // ...
+
+  } else {
+    tile_norms[i] = 0;
+  }
+}
+```
+Then construct the `TiledArray::SparseShape` object with the tile norm and tiled range. 
+```c++
+TiledArray::SparseShape<float> shape(world, tile_norms, trange);
+```
+
+#### Replicated SparseShape Construction
+
+With replicated SparseShape construction, the shape data is fully initialized in all processes. It is important that the shape data be identical on all processes, otherwise your application will not function correctly (most likely it will deadlock).
+
+The advantage of this method is that it does not require communication between process, but computation of tile norms for all tiles must be done on all nodes. This method is preferred when the cost of recomputation of tile norms is less than cost of communication used in distributed shape construction.
+
+First, create a `TiledArray::Tensor<float>` object that contains the 2-norm (or [Frobenius Norm](http://mathworld.wolfram.com/FrobeniusNorm.html)) of each tile. 
+```c++
+// User provided tile factory function.
+Tensor<double> make_tile(const TiledArray::Range& range);
+
+// ...
+
+TiledArray::Tensor<float> tile_norms(trange.tiles());
+for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
+  Tensor<double> tile = make_tile(trange.make_tile_range(i));
+
+  tile_norm[i] = tile.norm();
+  
+  // ...
+}
+```
+Then construct the `TiledArray::SparseShape` object with the tile norm and tiled range. 
+```c++
+TiledArray::SparseShape<float> shape(tile_norms, trange);
+```
+
+##### 
+There are two methods for constructing shape objects: distributed and replicated. You want to use distributed construction when computation of shape norms is expensive. When using distributed construction, the local of each shape is summed with the local data of all other nodes (via an all-reduce algorithm). Conversely, you want to use replicated construction when computing tile norms is inexpensive and takes less time than sharing the shape data.
+
+
 ### Construct an Array
 Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct an `Array` object. When constructing `Array` objects, the user must ensure that all arguments are identical.
 ```c++
@@ -315,10 +384,12 @@ TiledArray::Array<double, 4> a2(world, trange, pmap);
 
 
 // Construct a sparse array with the default process map
-TiledArray::Array<double, 4> a3(world, trange, shape);
+TiledArray::Array<double, 4, TiledArray::Tensor<double>, TiledArray::SparsePolicy>
+a3(world, trange, shape);
 
 // Construct a sparse array with a user specified process map
-TiledArray::Array<double, 4> a4(world, trange, shape, pmap);
+TiledArray::Array<double, 4, TiledArray::Tensor<double>, TiledArray::SparsePolicy>
+a4(world, trange, shape, pmap);
 ```
 ## Initializing Tiles 
 
