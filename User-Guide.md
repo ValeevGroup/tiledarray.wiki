@@ -42,7 +42,7 @@ A non-zero tile is a sub-block of an `Array` that explicitly stores all elements
 A hyperrectangle or sub-block of an N-dimensional array. Range is used to represent tiles in distributed arrays, elements in a distributed array, and elements in tiles of a distributed tensor.
 
 ### TiledRange
-A hyperrectangle that is divided into desecrate, non-overlaping blocks along each dimension. A range is defined by the overlap of one block from each dimension of the TiledRange.
+A hyperrectangle that is divided into discrete, non-overlaping blocks along each dimension. A range is defined by the overlap of one block from each dimension of the TiledRange.
 
 ### Owner
 The owner of a tile is the process which stores that tile.
