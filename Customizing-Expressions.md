@@ -36,7 +36,7 @@ There are three basic types of expression objects:
 **Note:** When you implement your own expression, you should copy and paste the appropriate the expression interface below and fill in the implementation details.
 
 ### Leaf Expression Interface
-```
+```c++
 #include <tiledarray.h>
 
 // Forward declarations
@@ -97,7 +97,7 @@ public:
 ```
 
 ### Unary Expression Interface
-```
+```c++
 #include <tiledarray.h>
 
 // Forward declarations
@@ -158,7 +158,7 @@ public:
 # Example Expression
 This example demonstrated how to construct a scaling expression. The TiledArray tile operation `Scal` is used for demonstration purposes, but you are free to substitute your own tile operation. See Customizing Tile Operations for details.
 
-```
+```c++
 #include <tiledarray.h>
 
 // Forward declarations
