@@ -103,32 +103,28 @@ int main(int argc, char** argv) {
 The `world` object created in the above code sample is used to define the distributed environment in which the array object will exist. You should use the MADNESS parallel runtime to improve the performance of your applications on parallel computer systems.
 
 ## Construct an Array
-To construct an `Array` object, you must provide the meta data that object. This includes a:
-* [`TiledRange` object](Construct TiledRange object)
-* [process map object](Construct a Process Map Object) (optional)
-* [`TiledArray::SparseShape` object](Construct Shape Object) (block-sparse arrays only)
+To construct an `Array` object, you must supply following the meta data:
+* [`TiledRange`](Construct TiledRange object)
+* [process map](Construct a Process Map Object) (optional)
+* [`SparseShape`](Construct Shape Object) (block-sparse arrays only)
 
 ### Construct TiledRange object
-The tiling structure of Array is defined by a `TiledRange` object. An N-dimensional TiledRange is defined by N arrays of integers, where each integer represents the end of one tile and the beginning of the next tile. For example, the array:
+The tiling structure of Array is defined by a `TiledRange` object. A TiledRange consists of _N_ integer arrays, where each array represents the tile boundaries of a single dimension. For example, the following `TiledRange` constructor:
+```c++
+TiledArray::TiledRange tr{{0, 4, 8, 12, 16},
+                          {0, 4, 8, 12, 16}};
 ```
-tile_boundaries = {0, 4, 8, 12, 16}
-```
-specifies a set of 4 tiles with the boundaries:
+specifies a two dimensional array with a set of 4 tiles in each dimension. These dimensions are specified in the order of decreasing significants (e.g. row-major for a 2D array). The boundaries of both dimensions are:
 ```
 [0,4); [4,8); [8,12); [12,16)
 ```
-along a single dimension. Each element of the array must be greater than the element proceeding it (`v[i+1] > v[i]`). `TiledRange` objects use a set of tile boundaries, one for each dimension, to define the complete tiling structure of the array. For example, the data for a 2D `TiledRange` that use the above tile boundaries would look like:
-```
-{{0, 4, 8, 12, 16},
- {0, 4, 8, 12, 16}}
-```
-where each sub vector represents one dimension. These dimensions are specified in the order of decreasing significants (e.g. row-major for a 2D array). An `Array` with the above structure would look like:
+along both dimension. The tile boundaries must be given in ascending order such that `b[i+1] > b[i]`. An `Array` with the above structure would look like:
 
 [[images/tiledrange.png|height=250px]]
 
-which has `4 x 4` (or 16) tiles, and `16 x 16` (or 256) elements.
+which has `4 x 4` (or 16) tiles, and `16 x 16` (or 256) elements.  Note, while the above example shows uniform tiling, the tile dimensions may have arbitrary, non-uniform sizes. 
 
-A `TiledRange` with this tiling structure may be constructed as:
+The TiledRange constructor in the above example is useful for simple examples and prototyping code. However, more production code it is necessary to construct `TiledRange` objects with an iterator list of `TiledRange1` objects. The following code generates a `TiledRange` object that has the same tiling as that of the previous example:
 ```c++
 // Construct tile boundary vector
 std::vector<std::size_t> tile_boundaries;
