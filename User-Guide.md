@@ -88,7 +88,7 @@ Detailed descriptions and code samples for these steps are given below.
 
 The first step required to use TiledArray is to initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
 ```c++
-#include <tiled_array.h> // for TiledArray library
+#include <tiledarray.h> // for TiledArray library
 
 int main(int argc, char** argv) {
   // Initialize runtime
@@ -528,7 +528,7 @@ void make_tile(
 # Complete Example Program
 This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction.
 ```c++
-#include <tiled_array.h> // for TiledArray library
+#include <tiledarray.h> // for TiledArray library
 
 namespace TA = TiledArray;
 
