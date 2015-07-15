@@ -11,11 +11,13 @@ Convert an Eigen matrix into an Array object.
 
 ### Signature
 
+```c++
     template<typename A , typename Derived >
     A
     TiledArray::eigen_to_array(madness::World & world,
                                const typename A::trange_type & trange,
                                const Eigen::MatrixBase< Derived > & matrix)
+```
 
 ### Description
 This function will copy the content of `matrix` into an Array object that is tiled according to the `trange` object. The copy operation is done in parallel, and this function will block until all elements of `matrix` have been copied into the result array tiles.
@@ -37,6 +39,7 @@ An `Array`, of type `A`, object that is a copy of matrix
 
 ### Usage
 
+```c++
     Eigen::MatrixXd matrix(100, 100);
     // Fill matrix with data ...
     
@@ -51,6 +54,7 @@ An `Array`, of type `A`, object that is a copy of matrix
     
     // Create an Array from an Eigen matrix.
     TiledArray::Array<double, 2> array = eigen_to_array<TiledArray::Array<double, 2> >(world, trange, matrix);
+```
 
 ### Notes
 
@@ -61,9 +65,11 @@ Convert an Array object into an Eigen matrix object.
 
 ### Signature
 
+```c++
     template<typename T , unsigned int DIM, typename Tile >
     Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>
     TiledArray::array_to_eigen(const Array< T, DIM, Tile > & array)
+```
 
 ### Description
 This function will block until all tiles of array have been set and copied into the new Eigen matrix. Usage:
@@ -81,9 +87,11 @@ This function will block until all tiles of array have been set and copied into 
 
 #### Usage
 
+```c++
     TiledArray::Array<double, 2> array(world, trange);
     // Set tiles of array ...
     Eigen::MatrixXd m = array_to_eigen(array);
+```
 
 ### Note
 This function will only work in non-distributed environments. If you need to convert an Array object to an Eigen matrix, you must implement it yourself. However, you may use eigen_submatrix_to_tensor to make writing such an algorithm easier.
@@ -98,6 +106,7 @@ Construct an `m x n` `Eigen::Map` object for a given `Tensor` object.
 
 ### Signature
 
+```c++
     template <typename T, typename A>
     inline Eigen::Map<const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>, Eigen::AutoAlign>
     eigen_map(const Tensor<T, A>& tensor, const std::size_t m, const std::size_t n)
@@ -105,7 +114,7 @@ Construct an `m x n` `Eigen::Map` object for a given `Tensor` object.
     template <typename T, typename A>
     inline Eigen::Map<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>, Eigen::AutoAlign>
     eigen_map(Tensor<T, A>& tensor, const std::size_t m, const std::size_t n)
-
+```
 
 ### Description
 This function will wrap a `tensor` in an Eigen map object. This object may be used in expressions with other Eigen objects. See [Eigen documentation](http://eigen.tuxfamily.org/dox/TutorialMapClass.html) for more details on Map objects.
@@ -127,6 +136,7 @@ An m x n Eigen matrix map for `tensor`
 
 ### Usage
 
+```c++
     // Construct a tensor object
     std::array<std::size_t, 2> size = {{ 10, 10 }};
     TiledArray::Tensor<int> tensor(TiledArray::Range(size), 1);
@@ -137,6 +147,7 @@ An m x n Eigen matrix map for `tensor`
 
     // Intialize an Eigen Matrix with a TiledArray tensor.
     Eigen::MatrixXi x = matrix + TiledArray::eigen_map(tensor, 10, 10);
+```
 
 ### Note
 The dimensions `m` and `n` do not have to match the dimensions of the tensor object, but they size of the tensor must be equal to the size of the resulting Eigen map object.
@@ -147,6 +158,7 @@ Construct a `Eigen::Map` object for a given `Tensor` object.
 
 ### Signature
 
+```c++
     template <typename T, typename A>
     inline Eigen::Map<const Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>, Eigen::AutoAlign>
     eigen_map(const Tensor<T, A>& tensor)
@@ -154,6 +166,7 @@ Construct a `Eigen::Map` object for a given `Tensor` object.
     template <typename T, typename A>
     inline Eigen::Map<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>, Eigen::AutoAlign>
     eigen_map(Tensor<T, A>& tensor)
+```
 
 ### Description
 This function will wrap a `tensor` in an Eigen map object. This object may be used in expressions with other Eigen objects. See [http://eigen.tuxfamily.org/dox/TutorialMapClass.html Eigen documentation] for more details on Map objects.
@@ -173,6 +186,7 @@ An  Eigen matrix map for `tensor` where the number of rows and columns of the ma
 
 #### Usage
 
+```c++
     // Construct a tensor object
     std::array<std::size_t, 2> size = {{ 10, 10 }};
     TiledArray::Tensor<int> tensor(TiledArray::Range(size), 1);
@@ -183,3 +197,4 @@ An  Eigen matrix map for `tensor` where the number of rows and columns of the ma
     
     // Intialize an Eigen Matrix with a TiledArray tensor.
     Eigen::MatrixXi x = matrix + TiledArray::eigen_map(tensor);
+```
