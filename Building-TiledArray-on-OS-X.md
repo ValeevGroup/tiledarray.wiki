@@ -36,19 +36,9 @@ If you already have all the dependencies installed, you can skip ahead to the Bu
 Apple only distributes the latest version of Xcode in the Mac App Store. If you have an older version of OS X, you will need to download Xcode from [Apple’s Developer website](http://developer.apple.com). If you are running OS X 10.7 or 10.8, you must also download the Command Line Tools.
 
 ## MacPorts and Homebrew
-MacPorts and Homebrew are command-line tools that automates the process of downloading, configuring, installing, and updating open-source software in OS X. See the respective websites for download and installation instructions
-* MacPorts http://www.macports.org/
+MacPorts and Homebrew are command-line tools that automates the process of downloading, configuring, installing, and updating open-source software in OS X. See the respective websites for download and installation instructions:
 * Homebrew http://brew.sh
-
-### Install dependencies with MacPorts
-In terminal run the following commands and enter your password when prompted:
-
-    $ sudo port selfupdate
-    $ sudo port install autoconf automake libtool cmake eigen3 +cmake mpich-clang -gcc49
-    $ sudo port select --set mpich mpich-mp
-    $ sudo port install doxygen boost
-
-**Note:** If you are behind a firewall or proxy and having trouble syncing portfiles, you can use the alternate download method described [here](https://trac.macports.org/wiki/howto/PortTreeTarball).
+* MacPorts http://www.macports.org/
 
 ### Install dependencies with Homebrew
 In terminal run the following commands:
@@ -56,6 +46,18 @@ In terminal run the following commands:
     $ brew update
     $ brew install autoconf automake libtool cmake eigen3 mpich2 --without-fortran
     $ brew install doxygen --with-graphviz --with-libclang boost --c++11 --without-single --without-static
+
+### Install dependencies with MacPorts
+**The MPICH port currently does not allow you to build without GCC, which causes runtime issues due to library incompatibilities between the standard C/C++ libraries used by clang and GCC. Also, the OpenMPI port is not built with the correct thread support. Therefore we recommend you use Homebrew instead.**
+
+In terminal run the following commands and enter your password when prompted:
+
+    $ sudo port selfupdate
+    $ sudo port install autoconf automake libtool cmake eigen3 +cmake mpich-clang -gcc49
+    $ sudo port select --set mpich mpich-clang
+    $ sudo port install doxygen boost
+
+**Note:** If you are behind a firewall or proxy and having trouble syncing portfiles, you can use the alternate download method described [here](https://trac.macports.org/wiki/howto/PortTreeTarball).
 
 ## MADNESS
 You have two options for installing MADNESS:
