@@ -87,7 +87,7 @@ You can specify additional search paths for dependencies that are installed in n
     $ cmake \
         -DCMAKE_INSTALL_PREFIX=/path/to/tiledarray/install \
         -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchains/osx-clang-mpi-accelerate.cmake \
-        -DCMAKE_PREFIX_PATH=/path/to/dependency;/path/to/other/dependency
+        -DCMAKE_PREFIX_PATH="/path/to/dependency;/path/to/other/dependency"
         ..
 
 ### Build and Install
