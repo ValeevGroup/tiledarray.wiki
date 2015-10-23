@@ -6,5 +6,8 @@ If you are new to TiledArray, you should start by read the following pages.
 * [[Tutorial TiledArray and Eigen]]
 
 TiledArray API Reference:
-* Development [v0.5.0-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.5.0-alpha)
-* Stable [v0.4.3-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.3-alpha)
+* Development 
+  * [v0.5.0-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.5.0-alpha)
+* Stable 
+  * [v0.4.4-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.4-alpha)
+  * [v0.4.3-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.3-alpha)
