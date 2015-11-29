@@ -7,6 +7,7 @@ If you are new to TiledArray, you should read the following pages.
 * [[User Guide]]
 
 ### Special Topics
+* [[Customizing TiledArray]]
 * [[Customizing Expressions]]
 * [[Tutorial TiledArray and Eigen]]
 
