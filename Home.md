@@ -1,8 +1,12 @@
 ### Getting Started with TiledArray
-If you are new to TiledArray, you should start by read the following pages.
+If you are new to TiledArray, you should read the following pages.
 
-* [[Building TiledArray on OS X]]
+* Building TiledArray on
+  * OS X: [[Building TiledArray on OS X]]
+  * Linux: [[Building TiledArray on Linux]]
 * [[User Guide]]
+
+### Special Topics
 * [[Tutorial TiledArray and Eigen]]
 
 TiledArray API Reference:
