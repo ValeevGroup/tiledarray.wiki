@@ -7,9 +7,9 @@ If you are new to TiledArray, you should read the following pages.
 * [[User Guide]]
 
 ### Special Topics
-* [[Customizing TiledArray]]
-* [[Customizing Expressions]]
-* [[Tutorial TiledArray and Eigen]]
+* [[Customizing Arrays]]: How to implement custom tiles, shapes, etc.
+* [[Customizing Expressions]]: How to modify how expressions are evaluated and implement new expressions
+* [[Tutorial TiledArray and Eigen]]: How to use TiledArray with Eigen
 
 TiledArray API Reference:
 * Development 
