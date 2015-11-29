@@ -1,19 +1,19 @@
 # Introduction
 
-TiledArray is an N-dimensional, block-sparse, distributed tensor library. It is designed to allows users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. It scales from a single multicore computers to massively parallel super computers without changing code or recompiling.
+TiledArray is a framework for computing with N-dimensional, block-sparse tensors on shared- and distributed-memory computers. It is designed to allows users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
 
-TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) distributed-runtime library. MADNESS provides task-based parallelism and active messaging that TiledArray users may use to implement scalable parallel programs.
+TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, MADworld. MADworld supports powerful task-based programming model that is key for TiledArray's scalability.
 
 This document is intended for new users of TiledArray. It will cover basic concepts, construction of Arrays, composing tensor expressions, and accessing results.
 
-**NOTE:** This guild, and TiledArray, is a work in progress. Therefore information may be changed or added at any time. While we strive to maintain a consistent user interface, changes may be required.
+**NOTE:** This guide, and TiledArray, is a work in progress. Therefore information may be changed or added at any time. While we strive to maintain a consistent user interface, changes may be required.
 
 # Primer
 
 ## Definitions
 
 ### Array
-An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object includes a tiling structure, process map, and shape (description of sparsity structure). `Array`s may be either dense or block-spares.
+An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object includes a tiling structure, process map, and shape (description of sparsity structure). `Array`s may be either dense or block-sparse.
 
 ### Tile
 A tile is a sub-block of an `Array` object, and contains the set of element in that sub-block. All elements of an array are stored in non-overlapping tiles. The number of dimensions in a sub-block is the same as the number of dimensions in the Array object. The data of array objects is stored in a set tiles.
