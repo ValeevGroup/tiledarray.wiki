@@ -4,12 +4,12 @@ If you are new to TiledArray, you should read the following pages.
 * Building TiledArray on
   * OS X: [[Building TiledArray on OS X]]
   * Linux: [[Building TiledArray on Linux]]
-* [[User Guide]]
+* [[User Guide]]: How to use TiledArray to perform basic dense and block-sparse tensor arithmetic.
 
 ### Special Topics
 * [[Customizing Arrays]]: How to implement custom tiles, shapes, etc.
-* [[Customizing Expressions]]: How to modify how expressions are evaluated and implement new expressions
-* [[Tutorial TiledArray and Eigen]]: How to use TiledArray with Eigen
+* [[Customizing Expressions]]: How to modify how expressions are evaluated and implement new expressions.
+* [[Tutorial TiledArray and Eigen]]: How to use TiledArray with Eigen.
 
 TiledArray API Reference:
 * Development 
