@@ -11,6 +11,8 @@ class DistArray;
 ```
 Though the template interface for `DistArray` is straight forward, it is cumbersome and inconvenient to always specify the tile type (and the policy types for non-dense arrays). Therefore, users are encouraged to use the convenience type definitions and type aliases provided by TiledArray (shown below).
 ```c++
+namespace TiledArray {
+
 // Dense Array Typedefs
 template <typename T>
 using TArray = DistArray<Tensor<T, Eigen::aligned_allocator<T> >, DensePolicy>;
@@ -30,17 +32,23 @@ typedef TSpArray<float>                 TSpArrayF;
 typedef TSpArray<long>                  TSpArrayL;
 typedef TSpArray<std::complex<double> > TSpArrayZ;
 typedef TSpArray<std::complex<float> >  TSpArrayC;
+
+}
 ```
 For example, users may use `TArrayD` or `TArray<double>` to specify a double-precision, dense array. Similarly, the types for double-precision, sparse arrays are `TSpArrayD` and `TSpArray<double>`.
 
 ##### Note: `Array` is deprecated
 In version 0.4.x and earlier, the array class was named `Array` and required more template parameters (including a dimension template parameter). Unfortunately, this interface proved too be cumbersome and was changed to in version 0.5 to `DistArray` with a reduced set of template parameters (shown above). To maintain backward compatibility, TiledArray provides a template alias that matches the old `Array` interface.
 ```c++
+namespace TiledArray {
+
 template <typename T, 
           unsigned int Dimension,
           typename Tile = Tensor<T, Eigen::aligned_allocator<T> >,
           typename Policy = DensePolicy>
 using Array = DistArray<Tile, Policy>;
+
+}
 ```
 This type is deprecated as of version 0.5 and may be removed in a future revision. Users are encouraged to migrate there code to the new array type or type definitions.
 
@@ -48,7 +56,6 @@ This type is deprecated as of version 0.5 and may be removed in a future revisio
 Manual construction of Arrays involves calling one of the array constructors and setting each tile of the array. In general, this is not the preferred method for initializing arrays as the user must consider parallelism when setting tile data. However, it is useful to understand the construction process, and may be necessary for more complex array initialization algorithms in your applications. Users are encouraged to use the automated construction functions in the next section.
 
 ## Array Constructors
-`DistArray`, the array object provides
 
 #### Default constructor
 Constructs an uninitialized array object. Uninitialized arrays contain no tile or meta data. Most of the functions are not available when the array is uninitialized, but these arrays may be assign via a tensor expression assignment or the copy construction.
@@ -63,32 +70,28 @@ The copy constructor creates a shallow copy of an array. If you need a deep copy
 DistArray::DistArray(const DistArray<Tile, Policy>& other);
 ```
 
-#### Dense array constructor
-Constructs an array with the given meta data. This constructor only initializes the array meta data; the array tiles are empty and must be assigned by the user.
-* **world** The world where the array will live.
-* **trange** The tiled range object that will be used to set the array tiling.
-* **pmap** The tile index -> process map
+#### Array Constructor
+Constructs an array with the given meta data. These constructors only initializes the array meta data; array tiles are empty and must be explicitly assigned by the user.
+* `world` The world where the array will live.
+* `trange` The tiled range object that will be used to set the array tiling.
+* `shape` The array shape that defines zero and non-zero tiles (sparse array only)
+* `pmap` The tile-index-to-process map
 ```c++
 DistArray::DistArray(World& world, 
                      const trange_type& trange,
                      const std::shared_ptr<pmap_interface>& pmap = 
                          std::shared_ptr<pmap_interface>());
-```
 
-#### Sparse array constructor
-Constructs an array with the given meta data. This constructor only initializes the array meta data; the array tiles are empty and must be assigned by the user.
-* **world** The world where the array will live.
-* **trange** The tiled range object that will be used to set the array tiling.
-* **shape** The array shape that defines zero and non-zero tiles
-* **pmap** The tile-index-to-process map
-```c++
-DistArray::DistArray(World& world, const trange_type& trange, const shape_type& shape,
-    const std::shared_ptr<pmap_interface>& pmap = std::shared_ptr<pmap_interface>());
+DistArray::DistArray(World& world, 
+                     const trange_type& trange,
+                     const shape_type& shape,
+                     const std::shared_ptr<pmap_interface>& pmap = 
+                         std::shared_ptr<pmap_interface>());
 ```
 
 #### Unary mutating constructor
 This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a mutated copy of the tiles in `other`.
-* **other** The array to be copied
+* `other` The array to be copied
 ```c++
 template <typename Op>
 DistArray::DistArray(const DistArray_& other, Op&& op);
@@ -104,45 +107,40 @@ The `set()` function may be called on by any process for any tile. If the tile i
 #### Tile iterator constructor
 
 Construct a tile at `index`, with the data pointed to by `first`. The size of the data pointed to by `first` is assumed to be at least as large as the volume of the tile being constructed.
-* _Index_ The index type (i.e. `index` or `size_type`)
-* _InIter_ An input iterator
-* **index** The index of the tile to be set
-* **first** The iterator that points to the new tile data
+* `index` The index of the tile to be set
+* `first` The iterator that points to the new tile data
 ```c++
 template <typename Index, typename InIter>
-void set(const Index& index, InIter first);
+void DistArray::set(const Index& index, InIter first);
 ```
 
 #### Tile constant value constructor
 
 Construct a tile at `index`, with all elements equal to `value`.
-* _Index_ The index type (i.e. `index` or `size_type`)
-* **index** The index of the tile to be set
-* **value** The constant value to be assigned to all elements of the tile at `index`
+* `index` The tile index to be set, may be a coordinate or ordinal index
+* `value` The constant value to be assigned to all elements of the tile at `index`
 ```c++
 template <typename Index>
-void set(const Index& index, const element_type& value = element_type());
+void DistArray::set(const Index& index, const element_type& value = element_type());
 ```
 
 #### Set tile `index` with future `tile`
 
 This function sets the tile at `index` with the future `tile`. The future may be the result of a task function.
-* _Index_ The index type (i.e. `index` or `size_type`)
-* **index** The tile index to be set
-* **tile** A future to the tile object
+* `index` The tile index to be set, may be a coordinate or ordinal index
+* `tile` A future to the tile object
 ```c++
 template <typename Index>
-void set(const Index& index, const Future<value_type>& tile);
+void DistArray::set(const Index& index, const Future<value_type>& tile);
 ```
 
 #### Set tile `index` to value `tile`
 
-* _Index_ The index type (i.e. `index` or `size_type`)
-* **index** The tile index to be set, may be a coordinate or ordinal index
-* **tile** The tile object
+* `index` The tile index to be set, may be a coordinate or ordinal index
+* `tile` The tile object
 ```c++
 template <typename Index>
-void set(const Index& index, const value_type& tile);
+void DistArray::set(const Index& index, const value_type& tile);
 ```
 
 ## Example: Dense Array Constructor
@@ -206,7 +204,7 @@ int main(int argc, char** argv) {
 ## Example: Sparse Array Constructor
 
 In this example, a sparse array object is constructed. It is similar to the dense constructor example, but here the array constructor requires a `shape` object in addition to the `world` and `trange` objects. Notice that a process map, `pmap`, is needed in this version to avoid recompilation of tile norms on each process. Also, in the first loop, zero tiles must be explicitly skipped when initializing tiles for array `a`. Though this is not necessary for the second loop because array iterators only iterate over local, non-zero tiles.
- 
+
 ```c++
 #include <tiledarray.h>
 
@@ -290,4 +288,102 @@ int main(int argc, char** argv) {
   TA::finalize();
   return 0;
 }
+```
+
+# Automatic Array Construction
+
+As you can see from the above example applications, constructing array objects involves some consideration when initializing arrays in distributed-memory environments. In addition, constructing sparse arrays can be difficult as it presents a chicken-and-egg problem, where the tiles are needed to compute the norms for the shape, but the shape is needed to construct the array which holds the tiles. To simplify the process of constructing array objects, TiledArray provides several functions that automate the parallel initialization array objects.
+
+## Array Factory Functions
+
+These functions are used to construct `DistArray` objects. Users must provide a world object, tiled range object, a process map (optional), and function/functor that generates the tiles for the new array object.
+* `world` The world where the array will live
+* `trange` The tiled range of the array
+* `pmap` A shared pointer to the array process map (optional)
+* `op` The tile function/functor
+```c++
+namespace TiledArray {
+
+template <typename Array, typename Op>
+inline Array
+make_array(TiledArray::World& world, const TiledArray::TiledRange& trange, Op&& op);
+
+template <typename Array, typename Op>
+inline Array
+make_array(TiledArray::World& world, const TiledArray::& trange,
+    const std::shared_ptr<TiledArray::Pmap>& pmap, Op&& op);
+
+}
+```
+
+The expected signature of the tile operation is:
+```c++
+float op(TiledArray::TensorD& tile, const TiledArray::Range& range);
+```
+where the return value of `op` is the 2-norm (Fibrinous norm) of the result tile and `tile_t` is the tile type of the `arg` array.
+
+#### Example
+If you want to create an array with were the elements are equal to `1`, the function call may look like:
+```c++
+auto array =
+    TiledArray::make_array<TiledArray::TArrayD>(world, trange,
+          [=] (TiledArray::TensorD& tile, const TiledArray::Range& range) -> float {
+            tile = TiledArray::Tensor<double>(range);
+            for(auto& it : tile)
+              *it = 1;
+            return tile.norm();
+          });
+```
+Note that the `tile` passed to the factory function in the above example is default constructed (contains no data) and must be initialized inside the function with the provided range object. If array is sparse and the tile should be zero, the tile factory function may return `0.0f` and `tile` may be empty when it returns.
+
+## Mutating Array Factory Functions
+
+Array objects may also be constructed from other arrays. The `TiledArray::foreach()` function applies a mutating function to each tile of an array object, and stores the result in a new array object. Users must provide a
+function/functor that initializes the tiles for the new  `DisArray` object. 
+
+* `arg` The input array argument
+* `op` The tile factory function
+
+```c++
+namespace TiledArray {
+
+template <typename Tile, typename Op>
+inline DistArray<Tile, DensePolicy>
+foreach(const DistArray<Tile, DensePolicy>& arg, Op&& op);
+
+template <typename Tile, typename Op>
+inline DistArray<Tile, SparsePolicy>
+foreach(const DistArray<Tile, SparsePolicy> arg, Op&& op);
+
+}
+```
+
+The expected signature of the tile operation is:
+
+```c++
+float op(tile_t& result_tile, const tile_t& arg_tile);
+```
+where the return value of `op` is the 2-norm (Fibrinous norm) of the result tile and `tile_t` is the tile type of the `arg` array.
+
+#### Example
+If we want to create a new array with were each element is equal to the square root of the corresponding element of the original
+array:
+```c++
+TiledArray::TArrayD out_array =
+    TiledArray::foreach(in_array, [] (TiledArray::TensorD& out_tile,
+                          const TiledArray::TensorD& in_tile) -> float
+                      {
+                        out_tile = in_tile.unary([&] (const double value) -> double {
+                          return std::sqrt(value);
+                        });
+                        return out_tile.norm();
+                      });
+```
+
+## Expression Construction
+
+Default constructed array may also be initialized via a tensor expression assignment. For example,
+```c++
+TiledArray::TArrayD c;
+c("i,j") = a("i,k") * b("k,j");
 ```
