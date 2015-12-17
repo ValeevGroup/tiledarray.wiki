@@ -34,9 +34,9 @@ Below is a list of the user definable variables that are used by the TiledArray 
 | Variables             | Description |
 |-----------------------|-------------|
 | MADNESS_INCLUDE_DIRS  | Semicolon-separated list of include paths required to use MADNESS |
-| MADNESS_COMPILE_FLAGS | Compile flags required to use MADNESS |
-| MADNESS_LIBRARIES     | Semicolon-seperated list of libraries required to use MADNESS (full path) |
-| MADNESS_LINK_FLAGS    | Link flags required to use MADNESS |
+| MADNESS_COMPILE_FLAGS | Space-separated list of compiler flags required to use MADNESS |
+| MADNESS_LIBRARIES     | Semicolon-separated list of libraries required to use MADNESS (full path) |
+| MADNESS_LINKER_FLAGS  | Semicolon-separated list of linker flags required to use MADNESS |
 | STATIC_LIBRARY_FLAGS  | Extra flags to use when linking static libraries (only used when MADNESS is built as a nested project) |
 
 ## MPI
