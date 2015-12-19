@@ -213,7 +213,7 @@ Any user-defined tensor type can play a role of a data tile provided it matches 
 class MyTensor {
 public:
   // Typedefs
-  typedef MyTensor eval_type;             // The type used when evaluating expressions
+  typedef MyTensor eval_type;           // The type used when evaluating expressions
   typedef TiledArray::Range range_type; // Tensor range type
   typedef ... value_type;               // Element type
   typedef ... numeric_type;             // The scalar type that is compatible with value_type
@@ -418,8 +418,8 @@ public:
 namespace TiledArray {
 
   // MyTensor is used directly evaluate expressions (see also Lazy Tiles section below)
-  struct expression_traits<MyTensor> {
-      typedef MyTensor eval_type;
+  struct eval_trait<MyTensor> {
+      typedef MyTensor type;
   };
 
   namespace math {
@@ -599,7 +599,7 @@ Lazy tiles should have the following interface.
 class MyLazyTile {
 public:
   typedef ... eval_type; // The data tile to which this tile will be converted to; typically TiledArray::Tensor
-                         // Can instead define TiledArray::expression_traits<MyLazyTile>::eval_type
+                         // Can instead define TiledArray::eval_trait<MyLazyTile>::type
 
   // Default constructor
   MyLazyTile();
