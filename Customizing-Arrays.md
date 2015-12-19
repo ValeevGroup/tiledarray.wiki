@@ -349,7 +349,7 @@ public:
   // foreach(i) result += arg[i]
   numeric_type sum() const;
   // foreach(i) result *= arg[i]
-  numeric_type prod() const;
+  numeric_type product() const;
   // foreach(i) result += arg[i] * arg[i]
   numeric_type squared_norm() const;
   // sqrt(squared_norm(arg))
@@ -567,7 +567,7 @@ namespace TiledArray {
   // foreach(i) result += arg[i]
   MyTensor::numeric_type sum(const MyTensor& arg);
   // foreach(i) result *= arg[i]
-  MyTensor::numeric_type prod(const MyTensor& arg);
+  MyTensor::numeric_type product(const MyTensor& arg);
   // foreach(i) result += arg[i] * arg[i]
   MyTensor::numeric_type squared_norm(const MyTensor& arg);
   // sqrt(squared_norm(arg))
