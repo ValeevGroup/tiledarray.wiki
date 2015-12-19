@@ -351,8 +351,8 @@ public:
   // foreach(i) result *= arg[i]
   numeric_type prod() const;
   // foreach(i) result += arg[i] * arg[i]
-  numeric_type norm_sqared() const;
-  // sqrt(norm_squared(arg))
+  numeric_type squared_norm() const;
+  // sqrt(squared_norm(arg))
   numeric_type norm() const;
   // foreach(i) result = max(result, arg[i])
   numeric_type max() const;
@@ -363,7 +363,7 @@ public:
   // foreach(i) result = max(result, abs(arg[i]))
   numeric_type abs_min() const;
   // foreach(i) result += left[i] * right[i]
-  numeric_type norm_sqared(const MyTensor& right) const;
+  numeric_type squared_norm(const MyTensor& right) const;
   
 } // class MyTensor
 ```
@@ -571,8 +571,8 @@ namespace TiledArray {
   // foreach(i) result *= arg[i]
   MyTensor::numeric_type prod(const MyTensor& arg);
   // foreach(i) result += arg[i] * arg[i]
-  MyTensor::numeric_type norm_sqared(const MyTensor& arg);
-  // sqrt(norm_squared(arg))
+  MyTensor::numeric_type squared_norm(const MyTensor& arg);
+  // sqrt(squared_norm(arg))
   MyTensor::numeric_type norm(const MyTensor& arg);
   // foreach(i) result = max(result, arg[i])
   MyTensor::numeric_type max(const MyTensor& arg);
@@ -583,7 +583,7 @@ namespace TiledArray {
   // foreach(i) result = max(result, abs(arg[i]))
   MyTensor::numeric_type abs_min(const MyTensor& arg);
   // foreach(i) result += left[i] * right[i]
-  MyTensor::numeric_type norm_sqared(const MyTensor& arg1, const MyTensor& arg2);
+  MyTensor::numeric_type squared_norm(const MyTensor& arg1, const MyTensor& arg2);
   
 ```
 
