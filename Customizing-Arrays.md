@@ -578,7 +578,7 @@ namespace TiledArray {
   MyTensor::numeric_type min(const MyTensor& arg);
   // foreach(i) result = max(result, abs(arg[i]))
   MyTensor::numeric_type abs_max(const MyTensor& arg);
-  // foreach(i) result = max(result, abs(arg[i]))
+  // foreach(i) result = min(result, abs(arg[i]))
   MyTensor::numeric_type abs_min(const MyTensor& arg);
   
 ```
