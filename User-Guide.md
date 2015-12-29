@@ -77,7 +77,7 @@ An active message is similar to a point-to-point MPI message messages except it 
 
 # Using TiledArray
 
-`TiledArray::Array` is the local representation of the distributed array object. It is used to initialize tiles, compose tensor expressions, access array data, and modify the array object. There are several steps required to construct an array object, which are:
+`TiledArray::DistArray` is the local representation of the distributed array object. It is used to initialize tiles, compose tensor expressions, access array data, and modify the array object. There are several steps required to construct an array object, which are:
 * Initialize the parallel runtime environment
 * Construct `Array` objects
 * Initialize tile data of the arrays
@@ -102,8 +102,8 @@ int main(int argc, char** argv) {
 ```
 The `world` object created in the above code sample is used to define the distributed environment in which the array object will exist. You should use the MADNESS parallel runtime to improve the performance of your applications on parallel computer systems.
 
-## Construct an Array
-To construct an `Array` object, you must supply following the meta data:
+## Construct an array
+To construct an `DistArray` object, you must supply following the meta data:
 * [`TiledRange`](Construct TiledRange object)
 * [process map](Construct a Process Map Object) (optional)
 * [`SparseShape`](Construct Shape Object) (block-sparse arrays only)
