@@ -1,31 +1,44 @@
 # Introduction
-TiledArray has a very powerful tensor expression system, which attempts to optimize expressions by minimizing the number of permutations, minimize memory accesses, minimize temporary storage, and combining arithmetic operations. This is achieved by using heuristics, to find a near optimal solution. Thought the solution found by TiledArray can be the optimal, it is not guaranteed. TiledArray will NOT reorder operations or factorize expressions; this is the users responsibility.
+End-user interface of TiledArray is a Domain-Specific Language (DSL), embedded in C++, for performing basic arithmetic and user-defined operations on `DistArray` objects. For example, contraction of order-3 tensors to produce an order-2 tensor can be expressed as
+```c++
+TArray<float> a, b, c;
+// initialization of order-3 tensors a, b is not shown
 
-Users can write their own expressions to provide custom functions or optimizations. Below is an overview of requirements for user expressions and an example.
+c("i,j") = a("i,k,l") * b("k,j,l"); // Einstein notation described in https://en.wikipedia.org/wiki/Tensor_contraction
+```
+Even such a simple expression is implemented as a sequence of elementary operations, such as permutation and tensor contraction; understanding what happens under the hood is important for writing optimized TiledArray code.
+Furthermore, TiledArray DSL is extensible: users can write their own expressions to provide custom functions or optimizations. 
+Understanding how expressions are evaluated is needed for such customizations.
+
+This document is intended for users who
+
+1. want to understand how TiledArray DSL expressions are evaluated so that they can can control and optimize the evaluation of TiledArray expressions, or
+2. want to understand how to extend the DSL to suit their needs.
 
 # Implementation
-## Overview
-Algebraic tensor expressions are evaluated in a multi-stage process.
 
-1. construct an expression object
-2. construct expression engine
+TiledArray DSL is built using the [expression template](https://en.wikipedia.org/wiki/Expression_templates) idiom. Lazy evaluation of DSL expressions allows to (heuristically) optimize their evaluation by minimizing the number of permutations, minimizing memory accesses, minimizing temporary storage, and combining arithmetic operations; DSL does NOT more extensive term rewriting, such as operation reordering, factorization (strength reduction), or common subexpression elimination. Such task can be performed by the user (with help of an optimizing compiler), provided sufficient understanding of how the TiledArray DSL expressions are evaluated.
+
+## DSL Overview
+DSL expressions are evaluated in a multi-stage process, each step of which can be overridden to suit your needs.
+
+1. __construct an expression object__: expression objects are the nodes of the [abstract syntax tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) describing a composite expression 
+2. __construct expression engine__: expression engines compute the metadata needed to evaluate the expression, such a the following properties of the result:
   1. variable list
   2. structure
     1. `Permutation`
     2. `TiledRange`
     3. shape
-  3. Distribution
+  3. data distribution
     1. world
     2. process map
-3. evaluate the expression
+3. __evaluate the expression__: decompose expression into a set of tasks and submit these tasks to the task queue
   1. tile operation
-  2. Construct the distributed evaluator
-  3. Schedule tile evaluation tasks
-
-Each of the above steps has a default implementation but users can override any step to suit your needs.
+  2. construct the distributed evaluator
+  3. schedule tile evaluation tasks
 
 ## Expression Interface
-Expression objects should contain the minimum amount of information required to define the operation. For example, expression objects in TiledArray store `Array` objects, scaling factors, and argument expressions. Note, you can add or modify member variables, member functions, or constructors to suit the needs of your application.
+Expression objects contain the minimum amount of information required to define the operation. For example, expression objects in TiledArray store `Array` objects, scaling factors, and argument expressions. Note, you can add or modify member variables, member functions, or constructors to suit the needs of your application.
 
 There are three basic types of expression objects:
 
