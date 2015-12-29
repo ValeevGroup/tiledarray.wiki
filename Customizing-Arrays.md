@@ -199,7 +199,7 @@ my_binary_function(const Left& left, const Right& right) {
 
 # User Defined Tiles
 
-The default tile type of `TiledArray::Array` is `TiledArray::Tensor`. However, TiledArray supports using user-defined types as tiles.
+The default tile type of `TiledArray::DistArray` is `TiledArray::Tensor`. However, TiledArray supports using user-defined types as tiles.
 There are few scenarios where one would like to provide a non-standard type as a tile; for example,
 user wants to provide a more efficient implementation of certain operations on tiles.
 There are two modes of user-defined types that can be used as tiles: types that store the data elements explicitly (“data tiles”)
@@ -242,7 +242,7 @@ public:
   // Initialization check. False if the tile is fully initialized.
   bool empty() const;
 
-  // MADNESS compliant serialization
+  // MADNESS-compliant serialization
   template <typename Archive>
   void serialize(Archive& ar);
 
@@ -400,7 +400,7 @@ public:
   // Initialization check. False if the tile is folly initialized.
   bool empty() const;
 
-  // MADNESS compliant serialization
+  // MADNESS-compliant serialization
   template <typename Archive>
   void serialize(Archive& ar);
 
@@ -585,7 +585,7 @@ namespace TiledArray {
 
 ## User-Defined Lazy Tiles
 
-Lazy tiles are used to by `TiledArray::Array` to generate data tiles that are then fed into arithmetic operations. Data tiles are generated only when they are needed and discarded immediately after use. Common uses for lazy tiles include computing tiles data on-the-fly or by reading it from disk.
+Lazy tiles are generated only when they are needed and discarded immediately after use. Common uses for lazy tiles include computing arrays on-the-fly, reading them from disk, etc. Lazy tiles are used internally by `TiledArray::DistArray` to generate data tiles that are then fed into arithmetic operations.
 
 The main requirements of lazy tiles are:
 
