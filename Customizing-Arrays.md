@@ -306,7 +306,7 @@ public:
   // (*this)[i] -= value
   MyTensor& subt_to(const value_type& value);
 
-  // Multiplication operations
+  // (Entrywise) multiplication operations (Hadamard product)
 
   // result[i] = (*this)[i] * right[i]
   MyTensor mult(const MyTensor& right) const;
@@ -506,7 +506,7 @@ namespace TiledArray {
   void subt_to(MyTensor& result,
                const MyTensor::value_type& value);
 
-  // Multiplication operations
+  // (Entrywise) multiplication operations (Hadamard product)
 
   // result[i] = arg1[i] * arg2[i]
   MyTensor mult(const MyTensor& arg1,
@@ -693,17 +693,17 @@ public:
   template <typename Scalar>
   MyShape subt(const Scalar value, const TiledArray::Permutation& perm);
 
-  // Multiply shapes
+  // (Entrywise) multiplication of shapes
   MyShape mult(const MyShape& right);
 
-  // Multiply shapes, and permute the result
+  // (Entrywise) multiplication of shapes, followed by permutation
   MyShape mult(const MyShape& right, const TiledArray::Permutation& perm);
 
-  // Multiply and scale shapes
+  // (Entrywise) multiplication of shapes, followed by scaling
   template <typename Scalar>
   MyShape mult(const MyShape& right, const Scalar factor);
 
-  // Multiply and scale shapes, and permute the result
+  // (Entrywise) multiplication of shapes, followed by scaling, followed by permutation
   template <typename Scalar>
   MyShape mult(const MyShape& right, const Scalar factor, const TiledArray::Permutation& perm);
 
