@@ -2,13 +2,10 @@
 
 ### Required
 * Apple Xcode 5 or later
-* Cmake 2.8.8 or later
+* Cmake 3.0 or later
 * Git 1.8 or later (included in with Xcode)
 * Eigen 3.x or later
 * MADNESS
-  * autoconf 2.59 or later
-  * automake 1.11 or later
-  * libtool 2.x or later (??? not sure on earliest working version)
   * MPI-2 or MPI-3
   * LAPACK and BLAS (included in the OS X Accelerate framework)
 
@@ -44,7 +41,7 @@ MacPorts and Homebrew are command-line tools that automates the process of downl
 In terminal run the following commands:
 
     $ brew update
-    $ brew install autoconf automake libtool cmake eigen3 mpich2 --without-fortran
+    $ brew install cmake eigen3 mpich2 --without-fortran
     $ brew install doxygen --with-graphviz --with-libclang boost --c++11 --without-single --without-static
 
 ### Install dependencies with MacPorts
