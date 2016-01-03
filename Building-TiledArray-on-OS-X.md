@@ -50,9 +50,8 @@ In terminal run the following commands:
 In terminal run the following commands and enter your password when prompted:
 
     $ sudo port selfupdate
-    $ sudo port install autoconf automake libtool cmake eigen3 +cmake mpich-clang -gcc49
+    $ sudo port install doxygen boost cmake eigen3 +cmake mpich-clang -gcc49
     $ sudo port select --set mpich mpich-clang
-    $ sudo port install doxygen boost
 
 **Note:** If you are behind a firewall or proxy and having trouble syncing portfiles, you can use the alternate download method described [here](https://trac.macports.org/wiki/howto/PortTreeTarball).
 
