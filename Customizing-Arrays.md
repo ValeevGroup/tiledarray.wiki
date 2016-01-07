@@ -591,7 +591,7 @@ The main requirements of lazy tiles are:
 
 1. `typedef ... eval_type`, which is the data tile type (e.g. TiledArray::Tensor).
 2. `eval_type` cannot be the same object type as the lazy tile itself.
-3. `operator eval_type() const`, which is the function used to generate the data tile.
+3. `explicit operator eval_type() const`, which is the function used to generate the data tile.
 
 Lazy tiles should have the following interface.
 
@@ -611,7 +611,7 @@ public:
   MyLazyTile& operator=(const MyLazyTile& other);
 
   // Convert lazy tile to data tile
-  operator eval_type() const;
+  explicit operator eval_type() const;
 
   // MADNESS compliant serialization
   template <typename Archive>
