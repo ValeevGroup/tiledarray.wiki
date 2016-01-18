@@ -397,7 +397,7 @@ public:
   // Number of elements in the tile
   size_type size() const;
 
-  // Initialization check. False if the tile is folly initialized.
+  // Initialization check. False if the tile is fully initialized.
   bool empty() const;
 
   // MADNESS-compliant serialization
