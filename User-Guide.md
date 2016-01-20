@@ -577,17 +577,14 @@ int main(int argc, char** argv) {
   init_array(b, 2.0);
 
   // Print the content of input tensors, a and b.
-  if(world.rank() == 0) {
-    std::cout << "a = \n" << a << "\n";
-    std::cout << "b = \n" << b << "\n";
-  }
+  std::cout << "a = \n" << a << "\n";
+  std::cout << "b = \n" << b << "\n";
 
   // Compute the contraction c(m,n) = sum_k a(m,k) * b(k,n)
   c("m,n") = a("m,k") * b("k,n");
 
   // Print the result tensor, c.
-  if(world.rank() == 0)
-    std::cout << "c = \n" << c << "\n";
+  std::cout << "c = \n" << c << "\n";
 
   // Wait for all the computation to complete before exiting
   world.gop.fence();
