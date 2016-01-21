@@ -330,7 +330,7 @@ auto array =
           [=] (TiledArray::TensorD& tile, const TiledArray::Range& range) -> float {
             tile = TiledArray::Tensor<double>(range);
             for(auto& it : tile)
-              *it = 1;
+              it = 1;
             return tile.norm();
           });
 ```
