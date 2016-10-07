@@ -50,7 +50,7 @@ using Array = DistArray<Tile, Policy>;
 
 }
 ```
-This type is deprecated as of version 0.5 and may be removed in a future revision. Users are encouraged to migrate their code to use ```DistArray``` class directly.
+This type is deprecated as of version 0.5 and may be removed in a future revision. Users are encouraged to migrate their code to use the ```DistArray``` class, or its ```TArray``` and ```TSpArray``` aliases, directly.
 
 # Manual Array Construction
 Manual construction of Arrays involves calling one of the array constructors and setting each tile of the array. In general, this is not the preferred method for initializing arrays as the user must consider parallelism when setting tile data. However, it is useful to understand the construction process, and may be necessary for more complex array initialization algorithms in your applications. Users are encouraged to use the automated construction functions in the next section.
