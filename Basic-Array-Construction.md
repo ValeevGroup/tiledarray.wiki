@@ -17,21 +17,21 @@ namespace TiledArray {
 template <typename T>
 using TArray = DistArray<Tensor<T, Eigen::aligned_allocator<T> >, DensePolicy>;
 typedef TArray<double>                  TArrayD;
-typedef TArray<int>                     TArrayI;
 typedef TArray<float>                   TArrayF;
-typedef TArray<long>                    TArrayL;
 typedef TArray<std::complex<double> >   TArrayZ;
 typedef TArray<std::complex<float> >    TArrayC;
+typedef TArray<long>                    TArrayL;
+typedef TArray<int>                     TArrayI;
 
 // Sparse Array Typedefs
 template <typename T>
 using TSpArray = DistArray<Tensor<T, Eigen::aligned_allocator<T> >, SparsePolicy>;
 typedef TSpArray<double>                TSpArrayD;
-typedef TSpArray<int>                   TSpArrayI;
 typedef TSpArray<float>                 TSpArrayF;
-typedef TSpArray<long>                  TSpArrayL;
 typedef TSpArray<std::complex<double> > TSpArrayZ;
 typedef TSpArray<std::complex<float> >  TSpArrayC;
+typedef TSpArray<long>                  TSpArrayL;
+typedef TSpArray<int>                   TSpArrayI;
 
 }
 ```
@@ -50,7 +50,7 @@ using Array = DistArray<Tile, Policy>;
 
 }
 ```
-This type is deprecated as of version 0.5 and may be removed in a future revision. Users are encouraged to migrate there code to the new array type or type definitions.
+This type is deprecated as of version 0.5 and may be removed in a future revision. Users are encouraged to migrate their code to use ```DistArray``` class directly.
 
 # Manual Array Construction
 Manual construction of Arrays involves calling one of the array constructors and setting each tile of the array. In general, this is not the preferred method for initializing arrays as the user must consider parallelism when setting tile data. However, it is useful to understand the construction process, and may be necessary for more complex array initialization algorithms in your applications. Users are encouraged to use the automated construction functions in the next section.
