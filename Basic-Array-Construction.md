@@ -58,7 +58,7 @@ Manual construction of Arrays involves calling one of the array constructors and
 ## Array Constructors
 
 #### Default constructor
-Constructs an uninitialized array object. Uninitialized arrays contain no tile or meta data. Most of the functions are not available when the array is uninitialized, but these arrays may be assign via a tensor expression assignment or the copy construction.
+Constructs an uninitialized array object. Uninitialized arrays contain no tile or meta data. Most of the functions are not available when the array is uninitialized, but these arrays may be assigned via a tensor expression assignment or the copy construction.
 ```c++
 DistArray::DistArray();
 ```
@@ -71,10 +71,10 @@ DistArray::DistArray(const DistArray<Tile, Policy>& other);
 ```
 
 #### Array Constructor
-Constructs an array with the given meta data. These constructors only initializes the array meta data; array tiles are empty and must be explicitly assigned by the user.
+Constructs an array with the given meta data. This constructor only initializes the array meta data; array tiles are empty and must be explicitly assigned by the user.
 * `world` The world where the array will live.
 * `trange` The tiled range object that will be used to set the array tiling.
-* `shape` The array shape that defines zero and non-zero tiles (sparse array only)
+* `shape` The array shape that defines zero and non-zero tiles (**sparse array only**)
 * `pmap` The tile-index-to-process map
 ```c++
 DistArray::DistArray(World& world, 
@@ -89,12 +89,13 @@ DistArray::DistArray(World& world,
                          std::shared_ptr<pmap_interface>());
 ```
 
-#### Unary mutating constructor
-This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a mutated copy of the tiles in `other`.
+#### Unary transform constructor
+This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a transformed copy of the tiles in `other`. Tile type conversion is also possible.
 * `other` The array to be copied
+* `op` A function/functor that transforms the tiles of other; the following must be a valid expression `op(Tile& out_file, const ArgTile& in_tile)`
 ```c++
-template <typename Op>
-DistArray::DistArray(const DistArray_& other, Op&& op);
+template <typename Tile, typename ArgTile, typename Op>
+DistArray<Tile>::DistArray(const DistArray<ArgTile>& other, Op&& op);
 ```
 
 ## Setting Array Tiles
