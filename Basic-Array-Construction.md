@@ -67,7 +67,7 @@ DistArray::DistArray();
 The copy constructor creates a shallow copy of an array. If you need a deep copy of an array, call the `DistArray::clone()` function.
 * **other** The array to be copied
 ```c++
-DistArray::DistArray(const DistArray<Tile, Policy>& other);
+DistArray::DistArray(const DistArray& other);
 ```
 
 #### Array Constructor
@@ -90,12 +90,12 @@ DistArray::DistArray(World& world,
 ```
 
 #### Unary transform constructor
-This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a transformed copy of the tiles in `other`. Tile type conversion is also possible.
-* `other` The array to be copied
-* `op` A function/functor that transforms the tiles of other; the following must be a valid expression `op(Tile& out_file, const ArgTile& in_tile)`
+This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a transformed copy of the tiles in `other`. This ctor can also be used for tile type conversion.
+* `other` The array to be copied; must have same policy type `Policy` as that of the array being constructed, but can have a different tile type `ArgTile`.
+* `op` A function/functor that transforms the tiles of other; the following must be a valid expression `op(Tile& out_file, const ArgTile& in_tile)`, where `Tile` is the tile type of the array being constructed.
 ```c++
-template <typename Tile, typename ArgTile, typename Op>
-DistArray<Tile>::DistArray(const DistArray<ArgTile>& other, Op&& op);
+template <typename ArgTile, typename Op>
+DistArray::DistArray(const DistArray<ArgTile,Policy>& other, Op&& op);
 ```
 
 ## Setting Array Tiles
@@ -154,11 +154,11 @@ The following example constructs a dense array and fills all tiles with `1`. In 
 namespace TA = TiledArray;
 
 // Task function used to initialize tiles
-TA::TensorD make_tile(TA::Range& range, const double value) {
+TA::TensorD file_tile(TA::Range& range, const double value) {
   // Construct tile
   TA::TensorD tile(range);
 
-  // Fill the tile with data
+  // Fill the tile with value
   for(int i = 0; i < tile.size(); ++i)
     tile[i] = value;
   return tile;
@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
   for(const auto index : * a.get_pmap()) {
     // Spawn tasks to initialize tiles
     TA::Future<TA::TensorD> tile =
-        world.taskq.add(& make_tile, a.trange().make_tile_range(index), 1.0);
+        world.taskq.add(& fill_tile, a.trange().make_tile_range(index), 1.0);
     // Set the tile at index
     a.set(index, tile);
   }
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
   // Iterate over local tiles with the array iterator
   for(TA::TArrayD::iterator it = b.begin(); it != b.end(); ++it) {
     // Spawn tasks to initialize tiles and set the result via the iterator
-    *it = world.taskq.add(& make_tile, b.trange().make_tile_range(it.ordinal()));
+    *it = world.taskq.add(& fill_tile, b.trange().make_tile_range(it.ordinal()));
   }
 
   // Do something useful here ...
@@ -213,11 +213,11 @@ namespace TA = TiledArray;
 
 
 // Task function used to initialize tiles
-TA::TensorD make_tile(TA::Range& range, const double value) {
+TA::TensorD fill_tile(TA::Range& range, const double value) {
   // Construct tile
   TA::TensorD tile(range);
 
-  // Fill the tile with data
+  // Fill the tile with value
   for(int i = 0; i < tile.size(); ++i)
     tile[i] = value;
   return tile;
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
     // Spawn tasks to initialize tiles
     TA::Future<TA::TensorD> tile =
         world.taskq.add(
-            & make_tile, // task function
+            & fill_tile, // task function
             a.trange().make_tile_range(index), 1.0); // task arguments
 
     // Set the tile at index
