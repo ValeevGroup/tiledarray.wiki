@@ -319,7 +319,7 @@ Tensor<double> make_tile(const TiledArray::Range& range);
 
 // ...
 
-TiledArray::Tensor<float> tile_norms(trange.tiles());
+TiledArray::Tensor<float> tile_norms(trange.tile_range());
 for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
   if(pmap->is_local(i)) {
     Tensor<double> tile = make_tile(trange.make_tile_range(i));
@@ -351,7 +351,7 @@ Tensor<double> make_tile(const TiledArray::Range& range);
 
 // ...
 
-TiledArray::Tensor<float> tile_norms(trange.tiles());
+TiledArray::Tensor<float> tile_norms(trange.tiles_range());
 for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
   Tensor<double> tile = make_tile(trange.make_tile_range(i));
 
@@ -478,7 +478,7 @@ void make_array(Array<double,4> &array, std::size_t block_size) {
 template <typename Iterator>
 void make_tile_task(Array<double,4> &array, Iterator first, Iterator last, const std::size_t block_size){
   //Generate a madness task to make tile.  This assumes you defined the trange for array elsewhere. 
-  array.get_world().taskq.add(& make_tile<Iterator>, array, first, last, Block_size);
+  array.world().taskq.add(& make_tile<Iterator>, array, first, last, Block_size);
 }
 
 // Construct a fourth-order tensor tile that is filled with zeros
@@ -544,7 +544,7 @@ void init_array(TA::Array<double, 2>& x, const double v) {
   for(TA::Array<double, 4>::iterator it = x.begin(); it != x.end(); ++it) {
     // Construct a tile using a MADNESS task.
     madness::Future<TA::Array<double, 2>::value_type> tile =
-        x.get_world().taskq.add(& make_tile, x.trange().make_tile_range(it.ordinal()), v);
+        x.world().taskq.add(& make_tile, x.trange().make_tile_range(it.ordinal()), v);
 
     // Insert the tile into the array
     *it = tile;
@@ -609,8 +609,8 @@ The procedure for constructing a replicated array with distributed computation i
 TiledArray::Array<double, 4> array(world, trange);
 
 // Create an iterator range that will iterate over the indices of local tiles
-Array<double, 4>::pmap_interface::const_iterator it = array.get_pmap()->begin();
-Array<double, 4>::pmap_interface::const_iterator end = array.get_pmap()->end();
+Array<double, 4>::pmap_interface::const_iterator it = array.pmap()->begin();
+Array<double, 4>::pmap_interface::const_iterator end = array.pmap()->end();
 
 // Add local tiles
 for(; it != end; ++it) {
