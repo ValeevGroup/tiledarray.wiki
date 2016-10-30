@@ -10,7 +10,7 @@ This document is intended for new users of TiledArray. It will cover basic conce
 
 # Primer
 
-## Definitions
+## Concepts
 
 ### Array
 An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object includes a tiling structure, process map, and shape (description of sparsity structure). `Array`s may be either dense or block-sparse.
