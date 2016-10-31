@@ -2,11 +2,11 @@
 
 TiledArray is a framework for computing with N-dimensional, block-sparse tensors on shared- and distributed-memory computers. It is designed to allows users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
 
-TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, MADworld. MADworld supports powerful task-based programming model that is key for TiledArray's scalability.
+TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, MADworld. MADworld provides a powerful task-based programming model that is key for TiledArray's scalability.
 
 This document is intended for new users of TiledArray. It will cover basic concepts, construction of Arrays, composing tensor expressions, and accessing results.
 
-**NOTE:** This guide, and TiledArray, is a work in progress. Therefore information may be changed or added at any time. While we strive to maintain a consistent user interface, changes may be required.
+**NOTE:** This guide, and TiledArray, is a work in progress. Therefore information may be changed or added at any time. While we strive to maintain a stable user interface, TiledArray is still evolving, sometimes in non-backward-compatible ways.
 
 # Primer
 
@@ -66,14 +66,22 @@ An ordinal index is the linear offset of a tile or element. It is represented by
 
 [[images/OrdinalIndex.png|height=150px]]
 
+## Implementation
+
+TiledArray is a library written in standard C++11. To use the library it is necessary to `#include` header `tiledarray.h`. All end-user classes and functions reside in namespace `TiledArray`. For convenience, namespace alias `TA` is also provided; to disable the alias `#define` the `TILEDARRAY_DISABLE_NAMESPACE_TA` preprocessor variable.
+
 ## Parallel Runtime
-TiledArray uses three mechanisms to implement parallel algorithm: tasks, futures, and active messages. 
+TiledArray exposes several features of the MADworld programming model, most importantly
+*worlds*, *tasks*, and *futures*.
 
-Task-based parallelism a method of expressing parallelism by dividing work into discrete tasks that can be run independently of each other. This is different from data parallelism, where the same operation is performed on different data sets. Task-based parallelism is an intuitive and simple method for writing parallel programs, because it allows developers to focus on the parallel work while avoiding much of the complex of traditional parallel programs.
+A world, represented by an object of `madness::World` class,
+is a collection execution agents (MPI processes) that provides communication and execution services
+to the user; it can be thought of as an extension of the MPI communicator concept. Each array in TiledArray
+lives in a world (the default world spans the entire set of MPI processes).
 
-When submitting a task to the task queue, a future object is returned, which is a placeholder for the result of a task. Future objects may also be given to other tasks as an input. In this way, future objects are used to define task dependencies.
+Task is a unit of execution in MADworld. Most operations in TiledArray are expressed as a collection of *fine-grained* tasks scheduled by the MADworld; the fine-grained nature of tasks allows to express much more parallelism than is possible with traditional approaches like fork-join. Task parallel runtime of MADworld also allows to overlap task execution (computation) with data movement (communication), and thus tolerate better all sources of latency.
 
-An active message is similar to a point-to-point MPI message messages except it also executes a function on the destination compute node that does some work on the message data.
+When submitting a task to the task queue, a `madness::Future` object is returned, which is a placeholder for the result of a task. Futures may also be given to other tasks as input. In this way, futures are used to define task dependencies; they can be thought as nodes of the graph of tasks representing the computation. Note that MADworld futures are *global*, unlike `std::future` in standard C++11.
 
 # Using TiledArray
 
