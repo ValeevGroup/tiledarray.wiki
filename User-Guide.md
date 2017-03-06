@@ -13,7 +13,7 @@ This document is intended for new users of TiledArray. It will cover basic conce
 ## Concepts
 
 ### Array
-An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object includes a tiling structure, process map, and shape (description of sparsity structure). `Array`s may be either dense or block-sparse.
+An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object defines a tiled range (which defines how the element range is tiled), a process map (which defines the processor on which each tile resides), and a shape (which specifies the structure of the array at the tile level, e.g. it can indicate whether a given tile is zero or not in a sparse array). TiledArray provides two types of `Array`s out of the box: _dense_, in which all tiles are assumed non-zero, and _block-sparse_, in which some tiles may be assumed to be zero, and thus omitted.
 
 ### Tile
 A tile is a sub-block of an `Array` object, and contains the set of element in that sub-block. All elements of an array are stored in non-overlapping tiles. The number of dimensions in a sub-block is the same as the number of dimensions in the Array object. The data of array objects is stored in a set tiles.
@@ -51,7 +51,7 @@ The owner of a tile is the process which stores that tile.
 A process map that defines ownership of each tile.
 
 ### Shape
-A bitset where a set bit represents a non-zero tile and an unset bit represents zero tiles in an Array.
+An object that specifies the structure of `Array`. E.g. it could be a bitset where a set bit represents a non-zero tile and an unset bit represents zero tiles in an `Array`.
 
 ### Index
 An index represents the location of a tile or element within an Array. An index may be a coordinate index or an ordinal index.
@@ -296,6 +296,11 @@ Hash
 
 TiledArray supports two types of shapes: dense and sparse. If you arrays are dense, the default, then you do not need to provide a shape object when constructing your arrays. However, if you need block-sparse arrays, you must provide a `TiledArray::SparseShape` object to the `TiledArray::Array` constructor.
 
+There are two methods for constructing shape objects: distributed and replicated. You want to use distributed construction when computation of shape norms is expensive. When using distributed construction, the local of each shape is summed with the local data of all other nodes (via an all-reduce algorithm). Conversely, you want to use replicated construction when computing tile norms is inexpensive and takes less time than sharing the shape data.
+
+A sparse shape can be constructed using tile norms provided as a dense tensor or a sequence of nonzero elements. For a mostly dense array (an array with few zeroes) specifying the data as a dense tensor
+is convenient, whereas for mostly sparse arrays the data should be provided as a nonzero element sequence.
+
 The steps required to initialize a sparse shape are:
 
 1. Set the zero tile threshold
@@ -320,13 +325,14 @@ With distributed SparseShape construction, the shape data is partially initializ
 
 The advantage of this method is that computation of tile norms is distributed among all processes, but requires communication between processes. Distributed construction is preferred when the cost of recomputing tile norms on all processes is too high or impractical. The tile norms are shared among processes by the `TiledArray::SparseShape` constructor via an all-reduce summation.
 
-With distributed construction, it is convenient to use a process map to help partition the work load. The process map can, then be used to construct `TiledArray::Array` objects.
+With distributed construction, it is convenient to use a process map to help partition the work load. The process map can then be used to construct `TiledArray::Array` objects.
 ```c++
 // User provided tile factory function.
 Tensor<double> make_tile(const TiledArray::Range& range);
 
 // ...
 
+// tile norms are provided as a dense tensor of floats
 TiledArray::Tensor<float> tile_norms(trange.tile_range());
 for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
   if(pmap->is_local(i)) {
@@ -343,6 +349,22 @@ for(std::size_t i = 0; i < tile_norms.volume(); ++i) {
 ```
 Then construct the `TiledArray::SparseShape` object with the tile norm and tiled range. 
 ```c++
+TiledArray::SparseShape<float> shape(world, tile_norms, trange);
+```
+Note that in the above example we loop over every possible local tile and compute it's norm.
+For mostly sparse arrays it is necessary to loop over the nonzero tiles only. The following example
+demonstrates how to do this for a matrix with nonzero blocks on the diagonal only.
+```c++
+// tile norms will be provided as a sequence of nonzero elements
+std::vector<std::pair<std::array<size_t,2>,float>> tile_norms;
+// n = the number of tiles in each dimension of the matrix
+for(std::size_t i = 0; i < n; ++i) {
+  const auto ii = i * n + i;  // the tile ordinal index
+  if(pmap->is_local(ii)) {
+    // compute_tile_norm({i,i}) returns the norm estimate of tile {i,i}
+    tile_norm.push_back(std::make_pair(std::array<size_t,2>{i,i},compute_tile_norm({i,i})));
+  }
+}
 TiledArray::SparseShape<float> shape(world, tile_norms, trange);
 ```
 
@@ -372,10 +394,6 @@ Then construct the `TiledArray::SparseShape` object with the tile norm and tiled
 ```c++
 TiledArray::SparseShape<float> shape(tile_norms, trange);
 ```
-
-##### 
-There are two methods for constructing shape objects: distributed and replicated. You want to use distributed construction when computation of shape norms is expensive. When using distributed construction, the local of each shape is summed with the local data of all other nodes (via an all-reduce algorithm). Conversely, you want to use replicated construction when computing tile norms is inexpensive and takes less time than sharing the shape data.
-
 
 ### Construct an Array
 Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct an `Array` object. When constructing `Array` objects, the user must ensure that all arguments are identical.
