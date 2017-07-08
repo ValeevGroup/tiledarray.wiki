@@ -2,10 +2,10 @@
 
 ### Required
 * Apple Xcode 5 or later
-* Cmake 3.0 or later
-* Git 1.8 or later (included in with Xcode)
+* Cmake 3.1 or later
+* Git 1.8 or later (provided by Xcode)
 * Eigen 3.x or later
-* MADNESS
+* MADNESS runtime
   * MPI-2 or MPI-3
   * LAPACK and BLAS (included in the OS X Accelerate framework)
 

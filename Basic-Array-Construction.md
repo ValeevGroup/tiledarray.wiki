@@ -3,13 +3,13 @@ TiledArray provides several functions that may be used to initialize array objec
 
 # Array Types
 `DistArray` is the distributed-memory array object provided by TiledArray to construct tensor and write algebraic tensor expressions. The class provides two template parameters: a `Tile` type and a `Policy` type.
-The tile type specifies the data structure used to represent each sub-block of the array. The default tile type is a double-precision, dense tensor block. The policy type allows users to override the default data structures that the array object uses to represent the array meta data. By default, arrays use the `DensePolicy`; a `SparsePolicy` is also available.
+The tile type specifies the data structure used to represent each sub-block of the array. The default tile type, `Tensor<double>`, is a double-precision, dense tensor block. The policy type allows users to override the default data structures that the array object uses to represent the array meta data. By default, arrays use the `DensePolicy`; a `SparsePolicy` is also available.
 ```c++
 template <typename Tile = Tensor<double, Eigen::aligned_allocator<double> >,
           typename Policy = DensePolicy>
 class DistArray;
 ```
-Though the template interface for `DistArray` is straight forward, it is cumbersome and inconvenient to always specify the tile type (and the policy types for non-dense arrays). Therefore, users are encouraged to use the convenience type definitions and type aliases provided by TiledArray (shown below).
+Though the template interface for `DistArray` is straightforward, it is cumbersome and inconvenient to always specify the tile type (and the policy types for non-dense arrays). Therefore, users are encouraged to use the convenience type definitions and type aliases provided by TiledArray (shown below).
 ```c++
 namespace TiledArray {
 
@@ -38,7 +38,7 @@ typedef TSpArray<int>                   TSpArrayI;
 For example, users may use `TArrayD` or `TArray<double>` to specify a double-precision, dense array. Similarly, the types for double-precision, sparse arrays are `TSpArrayD` and `TSpArray<double>`.
 
 ##### Note: `Array` is deprecated
-In version 0.4.x and earlier, the array class was named `Array` and required more template parameters (including a dimension template parameter). Unfortunately, this interface proved too be cumbersome and was changed to in version 0.5 to `DistArray` with a reduced set of template parameters (shown above). To maintain backward compatibility, TiledArray provides a template alias that matches the old `Array` interface.
+In version 0.4.x and earlier, the array class was named `Array` and required more template parameters (including a dimension template parameter). Unfortunately, the interface design with the array type parametrized by the number of dimensions proved too be cumbersome and was changed to in version 0.5 to `DistArray` with a reduced set of template parameters (shown above). To maintain backward compatibility, TiledArray provides a template alias that matches the old `Array` interface.
 ```c++
 namespace TiledArray {
 
@@ -321,7 +321,7 @@ The expected signature of the tile operation is:
 ```c++
 float op(TiledArray::TensorD& tile, const TiledArray::Range& range);
 ```
-where the return value of `op` is the 2-norm (Fibrinous norm) of the result tile and `tile_t` is the tile type of the `arg` array.
+where the return value of `op` is the 2-norm (Frobenius norm) of the result tile and `tile_t` is the tile type of the `arg` array.
 
 #### Example
 If you want to create an array with were the elements are equal to `1`, the function call may look like:
@@ -364,7 +364,7 @@ The expected signature of the tile operation is:
 ```c++
 float op(tile_t& result_tile, const tile_t& arg_tile);
 ```
-where the return value of `op` is the 2-norm (Fibrinous norm) of the result tile and `tile_t` is the tile type of the `arg` array.
+where the return value of `op` is the 2-norm (Frobenius norm) of the result tile and `tile_t` is the tile type of the `arg` array.
 
 #### Example
 If we want to create a new array with were each element is equal to the square root of the corresponding element of the original
