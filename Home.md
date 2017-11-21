@@ -19,4 +19,4 @@ If you are new to TiledArray, you should read the following pages.
   * [v0.4.3-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.3-alpha)
 
 ### Administration
-* Travis-CI: [[Travis-CI Administration Notes]]
+* [[Travis-CI Administration Notes]]
