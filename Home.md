@@ -1,7 +1,7 @@
 ### Getting Started with TiledArray
 If you are new to TiledArray, you should read the following pages.
 
-* [Building TiledArray](https://github.com/ValeevGroup/tiledarray/INSTALL.md)
+* [Building TiledArray](https://github.com/ValeevGroup/tiledarray/blob/master/INSTALL.md)
 * [[User Guide]]: How to use TiledArray to perform basic dense and block-sparse tensor arithmetic.
 
 ### Special Topics
