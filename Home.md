@@ -1,9 +1,7 @@
 ### Getting Started with TiledArray
 If you are new to TiledArray, you should read the following pages.
 
-* Building TiledArray on
-  * OS X: [[Building TiledArray on OS X]]
-  * Linux: [[Building TiledArray on Linux]]
+* [Building TiledArray](https://github.com/ValeevGroup/tiledarray/INSTALL.md)
 * [[User Guide]]: How to use TiledArray to perform basic dense and block-sparse tensor arithmetic.
 
 ### Special Topics
@@ -13,8 +11,9 @@ If you are new to TiledArray, you should read the following pages.
 
 ### TiledArray API Reference:
 * Development 
+  * [v0.7.0-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.7.0-alpha)
+* Stable
   * [v0.5.0-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.5.0-alpha)
-* Stable 
   * [v0.4.4-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.4-alpha)
   * [v0.4.3-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.4.3-alpha)
 
