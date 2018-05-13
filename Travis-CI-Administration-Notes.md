@@ -10,7 +10,7 @@
 
 ## Local debugging
 This method requires Docker installed on your local machine. This also assumes that you start at the top of the TiledArray source tree.
-1. Create a Travis-CI 'Trusty' docker image: `bin/docker-travis-build.sh`
+1. Create a Travis-CI 'Trusty' docker image: `cd bin; ./docker-travis-build.sh`
 2. Run a container using the newly created image: `docker run -it tiledarray-travis-debug bash -l`
 3. `cd /home/travis/_build`
 4. Configure the job to use the appropriate compiler, compiler version, and debug/release build type:
