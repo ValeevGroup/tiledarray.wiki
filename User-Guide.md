@@ -1,6 +1,6 @@
 # Introduction
 
-TiledArray is a framework for computing with N-dimensional, block-sparse tensors on shared- and distributed-memory computers. It is designed to allows users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
+TiledArray is a framework for computing with N-dimensional, block-sparse tensors on shared- and distributed-memory computers. It is designed to allow users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
 
 TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, MADworld. MADworld provides a powerful task-based programming model that is key for TiledArray's scalability.
 
