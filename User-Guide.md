@@ -13,10 +13,10 @@ This document is intended for new users of TiledArray. It will cover basic conce
 ## Concepts
 
 ### Array
-An `Array` object is used to compose tensor expressions in C++ programs. It may have an arbitrary number of dimensions. The data stored in `Array` objects is distributed by tiles among all the processes in your job. Each `Array` object defines a tiled range (which defines how the element range is tiled), a process map (which defines the processor on which each tile resides), and a shape (which specifies the structure of the array at the tile level, e.g. it can indicate whether a given tile is zero or not in a sparse array). TiledArray provides two types of `Array`s out of the box: _dense_, in which all tiles are assumed non-zero, and _block-sparse_, in which some tiles may be assumed to be zero, and thus omitted.
+TiledArray tensors are represented by ordinary multidimensional arrays of values (i.e. there is nothing in TiledArray that specifies transformation properties of tensors). TiledArray's class `DistArray` is the primary distributed-memory multidimensional array abstraction. The data stored in `TiledArray` objects is distributed by tiles among all or some processes in your application. Each `DistArray` object defines a tiled range (which defines how the element range is tiled), a process map (which defines the processor on which each tile resides), and a shape (which specifies the structure of the array at the tile level, e.g. it can indicate whether a given tile is zero or not in a sparse array). TiledArray provides two types of `DistArray`s out of the box: _dense_, in which all tiles are assumed non-zero, and _block-sparse_, in which some tiles may be assumed to be zero, and thus omitted.
 
 ### Tile
-A tile is a sub-block of an `Array` object, and contains the set of element in that sub-block. All elements of an array are stored in non-overlapping tiles. The number of dimensions in a sub-block is the same as the number of dimensions in the Array object. The data of array objects is stored in a set tiles.
+A tile is a sub-block of an `DistArray` object, and contains the set of element in that sub-block. All elements of an array are stored in non-overlapping tiles. The number of dimensions in a sub-block is the same as the number of dimensions in the Array object. The data of array objects is stored in a set tiles.
 
 ### Element
 An element is the basic object stored by an array. Typically, an element is single scalar value such as a double, float, or int; but you may use any data type you need as an element type.
@@ -34,7 +34,7 @@ In a block-spare array, only non-zero blocks are stored. For example, the array 
 where zero tiles are shown in white, while non-zero tiles are shown in green.
 
 ### Non-Zero and Zero Tile
-A non-zero tile is a sub-block of an `Array` that explicitly stores all elements for that tile. A zero tile is a sub-block of an `Array` that implicitly contains all zero elements, but is never stored. where all elements are equal to zero (Note: The data for zero tiles is not explicitly stored).
+A non-zero tile is a sub-block of an `DistArray` that explicitly stores all elements for that tile. A zero tile is a sub-block of an `DistArray` that implicitly contains all zero elements, but is never stored. where all elements are equal to zero (Note: The data for zero tiles is not explicitly stored).
 
 [[images/ZeroArray.png|height=150px]]
 
@@ -51,7 +51,7 @@ The owner of a tile is the process which stores that tile.
 A process map that defines ownership of each tile.
 
 ### Shape
-An object that specifies the structure of `Array`. E.g. it could be a bitset where a set bit represents a non-zero tile and an unset bit represents zero tiles in an `Array`.
+An object that specifies the structure of `DistArray`. E.g. it could be a bitset where a set bit represents a non-zero tile and an unset bit represents zero tiles in an `DistArray`.
 
 ### Index
 An index represents the location of a tile or element within an Array. An index may be a coordinate index or an ordinal index.
@@ -85,9 +85,9 @@ When submitting a task to the task queue, a `madness::Future` object is returned
 
 # Using TiledArray
 
-`TiledArray::DistArray` is the local representation of the distributed array object. It is used to initialize tiles, compose tensor expressions, access array data, and modify the array object. There are several steps required to construct an array object, which are:
+`TiledArray::DistArray` represents the distributed array object. It is used to initialize tiles, compose tensor expressions, access array data, and modify the array object. There are several steps required to construct an array object, which are:
 * Initialize the parallel runtime environment
-* Construct `Array` objects
+* Construct `DistArray` objects
 * Initialize tile data of the arrays
 * Implement algebraic tensor expressions
 Detailed descriptions and code samples for these steps are given below.
@@ -126,7 +126,7 @@ specifies a two dimensional array with a set of 4 tiles in each dimension. These
 ```
 [0,4); [4,8); [8,12); [12,16)
 ```
-along both dimension. The tile boundaries must be given in ascending order such that `b[i+1] > b[i]`. An `Array` with the above structure would look like:
+along both dimension. The tile boundaries must be given in ascending order such that `b[i+1] > b[i]`. An `DistArray` with the above structure would look like:
 
 [[images/tiledrange.png|height=250px]]
 
@@ -146,14 +146,14 @@ std::vector<TiledArray::TiledRange1>
 // Construct the 2D TiledRange
 TiledArray::TiledRange trange(ranges.begin(), ranges.end());
 ```
-where `tile_boundaries` defines the boundaries of tiles along a single dimension, `ranges` is the set of tile boundaries (one per dimension), and `trange` is the tiled range object that is used to construct `Array` objects.
+where `tile_boundaries` defines the boundaries of tiles along a single dimension, `ranges` is the set of tile boundaries (one per dimension), and `trange` is the tiled range object that is used to construct `DistArray` objects.
 
 While the above example shows a symmetric, regular tiling structure, tile dimensions do not have to be symmetric or uniform. Each dimension may have a unique tiling structure and individual tiles on a given dimension may have different sizes. You are free to specify any tiling pattern that fits your needs.
 
 ### Construct a Process Map Object
-A process map is used to determine owner of a given tile with requiring communication between processes. Process maps also maintain a list of local tiles (tiles owned by the current process). TiledArray provides several different types process maps that can be used to initialize `Array` objects. The process maps provided by TiledArray are blocked, block-cyclic, hashed, and replicated. With the exception of the replicated process map (which always returns the current process as the owner) a process map will always return the same owner for a given tile on any process. You may also create a custom process map class that is derived from TiledArray::Pmap.
+A process map is used to determine owner of a given tile with requiring communication between processes. Process maps also maintain a list of local tiles (tiles owned by the current process). TiledArray provides several different types process maps that can be used to initialize `DistArray` objects. The process maps provided by TiledArray are blocked, block-cyclic, hashed, and replicated. With the exception of the replicated process map (which always returns the current process as the owner) a process map will always return the same owner for a given tile on any process. You may also create a custom process map class that is derived from TiledArray::Pmap.
 
-**Note**: You are not required to explicitly construct a process map for an `Array` object as the `Array` object will construct one for you if none is provided. You may want to construct a process map yourself if you require a particular data layout. Process maps can also be used aid in the distribution of work among processes before your array object is constructed (this may be useful when constructing sparse shapes).
+**Note**: You are not required to explicitly construct a process map for an `DistArray` object as the `DistArray` object will construct one for you if none is provided. You may want to construct a process map yourself if you require a particular data layout. Process maps can also be used aid in the distribution of work among processes before your array object is constructed (this may be useful when constructing sparse shapes).
 
 To construct a process map using one of the process map provided by TiledArray:
 ```c++
@@ -396,7 +396,7 @@ TiledArray::SparseShape<float> shape(tile_norms, trange);
 ```
 
 ### Construct an Array
-Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct an `Array` object. When constructing `Array` objects, the user must ensure that all arguments are identical.
+Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct an `DistArray` object. When constructing `DistArray` objects, the user must ensure that all arguments are identical.
 ```c++
 // Construct a dense array with the default process map
 TiledArray::Array<double, 4> a1(world, trange);
@@ -423,7 +423,7 @@ There are several methods available to initialize array tiles. Users can initial
 The preferred method is to construct tiles via MADNESS tasks and provide a `madness::Future` for the tile (see example below).
 
 ### Initialize Arrays with Tensor Objects
-The first method is to explicitly initialize each local tile. The outer loop in this example iterates over only the local tiles of `array`. The inner loop iterates over the elements of each tile and assigns a value of 0.0.
+The first method is to explicitly initialize each local tile. The outer loop in this example iterates over only the local tiles of `DistArray`. The inner loop iterates over the elements of each tile and assigns a value of 0.0.
 ```c++
 // Add local tiles
 for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
