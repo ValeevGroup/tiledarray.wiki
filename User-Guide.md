@@ -22,20 +22,21 @@ An order-_n_ Range is a hyperrectangle in ℤ<sup>n</sup>, where _n_ ≥ 0 (curr
 Index specifies a location in a range. An index may be a coordinate index or an ordinal index.
 
 ### Coordinate Index
-A sequence of non-negative N integers that represents an element of a Range. The first integer refers to 0th mode of the range, etc.
+A sequence of non-negative N integers that represents an element of a Range. The first integer refers to the 0th mode of the range, etc. The following figure illustrates coordinate indices of the elements of a 4 by 4 matrix.
 
 [[images/CoordinateIndex.png|height=150px]]
 
 ### Ordinal Index
-A single nonnegative integer value specifying the position of an element in a totally-ordered Range. Row-major lexicographical order is used by most classes in TiledArray.
+A single nonnegative integer value specifying the position of an element in a totally-ordered Range. Row-major lexicographical order is used by most classes in TiledArray. The following figure illustrates (row-major) ordinal indices of the elements of a 4 by 4 matrix.
 
 [[images/OrdinalIndex.png|height=150px]]
 
 ### TiledRange
-TiledRange is a Range each mode of which is _tiled_, i.e. divided into contiguous, non-overlaping blocks. Tiles in a TiledRange are indexed just like the elements of the underlying range, hence the notion of element and tile ranges arise in discussing TiledRange .
+TiledRange is a Range each mode of which is _tiled_, i.e. divided into contiguous, non-overlaping blocks; cartesian product of mode tilings defines the overall tiling of the range into subranges; each such subrange 
+ is a tile of the TiledRange. Tiles in a TiledRange are indexed just like the elements of the underlying range, hence the notions of _element range_ and _tile range_ arise in discussing TiledRange .
 
 ### Tile
-Tile represents a hyperrectangular sub-block of a DistArray; hence it's a tensor of same order as the DistArray. Tiles are local objects, i.e. only the process on which the tile resides has access to its data. Tile is defined by its Range.
+Tile of an array is any hyperrectangular sub-block of the array; a Tile is an array of same order as the base array. Division of DistArray into tiles is defined by its TiledRange. Tiles are local objects, i.e. only the process on which the tile resides has access to its data. Tile is defined by its Range.
 
 ### Dense Array
 A dense array is an array where all tiles are explicitly stored. All tiles of a dense array are non-zero tiles.
@@ -65,7 +66,7 @@ An object that specifies the structure of DistArray. E.g. it could be represente
 
 ## Implementation
 
-TiledArray is a library written in standard C++14. To use the library it is necessary to `#include` header `tiledarray.h`. All end-user classes and functions reside in namespace `TiledArray`. For convenience, namespace alias `TA` is also provided; to disable the alias `#define` the `TILEDARRAY_DISABLE_NAMESPACE_TA` preprocessor variable.
+TiledArray is a library written in standard C++ using features available in the 2014 ISO standard (commonly known as C++14). To use TiledArray it is necessary to `#include` header `tiledarray.h`; this imports most TiledArray features into namespace `TiledArray`. For convenience, namespace alias `TA` is also provided. Although the alias can be disabled by defining `TILEDARRAY_DISABLE_NAMESPACE_TA` preprocessor variable, all examples will assume that the `TA` alias is available.
 
 ## Parallel Runtime
 TiledArray exposes several features of the MADworld programming model, most importantly
@@ -93,7 +94,7 @@ Detailed descriptions and code samples for these steps are given below.
 
 The first step required to use TiledArray is to initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
 ```c++
-#include <tiledarray.h> // for TiledArray library
+#include <tiledarray.h> // imports most TiledArray features
 
 int main(int argc, char** argv) {
   // Initialize runtime
@@ -547,7 +548,7 @@ void make_tile(
 # Complete Example Program
 This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction.
 ```c++
-#include <tiledarray.h> // for TiledArray library
+#include <tiledarray.h> // imports most TiledArray features
 
 namespace TA = TiledArray;
 
