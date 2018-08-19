@@ -1,8 +1,8 @@
 # Introduction
 
-TiledArray is a framework for computing with N-dimensional, block-sparse tensors on shared- and distributed-memory computers. It is designed to allow users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
+TiledArray is a framework for computing with block-sparse tensors on shared- and distributed-memory computers. It is designed to allow users to compose tensor expressions of arbitrary complexity in native C++ code that closely resembles the standard mathematical notation. TiledArray is designed for strong scalability in real applications, with pilot benchmarks having executed on hundreds of thousands of cores.
 
-TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, MADworld. MADworld provides a powerful task-based programming model that is key to TiledArray's scalability.
+TiledArray is built on top of the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) parallel runtime, denoted here as MADWorld. MADWorld provides a powerful task-based programming model that is key to TiledArray's scalability.
 
 This document is intended for new users of TiledArray. It covers basic concepts, construction and initialization of tensors, composing tensor expressions, and accessing results. More advanced users are directed elsewhere in this Wiki for topics such as user-defined Tiles, etc.
 
@@ -22,7 +22,7 @@ An order-_n_ Range is a hyperrectangle in ℤ<sup>n</sup>, where _n_ ≥ 0 (curr
 Index specifies a location in a range. An index may be a coordinate index or an ordinal index.
 
 ### Coordinate Index
-A sequence of non-negative N integers that represents an element of a Range. The first integer refers to the 0th mode of the range, etc. The following figure illustrates coordinate indices of the elements of a 4 by 4 matrix.
+A sequence of non-negative _n_ integers that represents an element of a Range. The first integer refers to the 0th mode of the range, etc. The following figure illustrates coordinate indices of the elements of a 4 by 4 matrix.
 
 [[images/CoordinateIndex.png|height=150px]]
 
@@ -66,38 +66,41 @@ An object that specifies the structure of DistArray. E.g. it could be represente
 
 ## Implementation
 
-TiledArray is a library written in standard C++ using features available in the 2014 ISO standard (commonly known as C++14). To use TiledArray it is necessary to `#include` header `tiledarray.h`; this imports most TiledArray features into namespace `TiledArray`. For convenience, namespace alias `TA` is also provided. Although the alias can be disabled by defining `TILEDARRAY_DISABLE_NAMESPACE_TA` preprocessor variable, all examples will assume that the `TA` alias is available.
+TiledArray is a library written in standard C++ using features available in the 2014 ISO standard (commonly known as C++14). To use TiledArray it is necessary to `#include` header `tiledarray.h`. imports most TiledArray features into namespace `TiledArray`. For convenience, namespace alias `TA` is also provided. Although the alias can be disabled by defining the `TILEDARRAY_DISABLE_NAMESPACE_TA` preprocessor variable, all examples will assume that the `TA` alias is not disabled.
+
+P.S. It sometimes may be possible to reduce source code couplings by importing only _forwarding_ declarations. This is done by `#include`ing header `tiledarray_fwd.h`.
 
 ## Parallel Runtime
-TiledArray exposes several features of the MADworld programming model, most importantly
+TiledArray exposes several features of the MADWorld programming model, most importantly
 *worlds*, *tasks*, and *futures*.
 
 A world, represented by an object of `madness::World` class,
-is a collection execution agents (MPI processes) that provides communication and execution services
-to the user; it can be thought of as an extension of the MPI communicator concept. Each array in TiledArray
-lives in a world (the default world spans the entire set of MPI processes).
+represents a collection of MPI processes.
+World is an extension of the MPI (intra)communicator concept that provides not only a communication context
+but also an execution context (such as task queue, etc.). Each array in TiledArray
+lives in a specific world (the default world, just like `MPI_COMM_WORLD`, spans the entire set of processes which called `MPI_Init_thread`).
 
-Task is a unit of execution in MADworld. Most operations in TiledArray are expressed as a collection of *fine-grained* tasks scheduled by the MADworld; the fine-grained nature of tasks allows to express much more parallelism than is possible with traditional approaches like fork-join. Task parallel runtime of MADworld also allows to overlap task execution (computation) with data movement (communication), and thus tolerate better all sources of latency.
+Task is a unit of execution in MADWorld. Most operations in TiledArray are expressed as a collection of *fine-grained* tasks scheduled by the MADWorld; the fine-grained nature of tasks allows to express much more parallelism than is possible with traditional approaches like fork-join. Task parallel runtime of MADWorld also allows to overlap task execution (computation) with data movement (communication), and thus tolerate better all sources of latency.
 
-When submitting a task to the task queue, a `madness::Future` object is returned, which is a placeholder for the result of a task. Futures may also be given to other tasks as input. In this way, futures are used to define task dependencies; they can be thought as nodes of the graph of tasks representing the computation. Note that MADworld futures are *global*, unlike `std::future` in standard C++11.
+When submitting a task to the task queue, a `madness::Future` object is returned, which is a placeholder for the result of a task. Futures may also be given to other tasks as input. In this way, futures are used to define task dependencies; they can be thought as nodes of the graph of tasks representing the computation. Note that MADWorld futures are similar to `std::future` (or, rather, `std::shared_future`) in standard C++, the main distinction is that `madness::Future` is *global* (i.e. a Future on one process can refer to a result produced on another) and it is possible to *attach continuations* to `madness::Future`.
 
 # Using TiledArray
 
-`TiledArray::DistArray` represents the distributed array object. It is used to initialize tiles, compose tensor expressions, access array data, and modify the array object. There are several steps required to construct an array object, which are:
+A typical scenario for using TiledArray will perform the following steps:
 * Initialize the parallel runtime environment
 * Construct `DistArray` objects
 * Initialize tile data of the arrays
 * Implement algebraic tensor expressions
-Detailed descriptions and code samples for these steps are given below.
+Let's walk through each step in detail.
 
 ## Initializing the Parallel Runtime Environment
 
-The first step required to use TiledArray is to initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
+To use TiledArray it is necessary to first initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
 ```c++
 #include <tiledarray.h> // imports most TiledArray features
 
-int main(int argc, char** argv) {
-  // Initialize runtime
+int main(int argc, char* argv[]) {
+  // Initialize MADWorld
   madness::World& world = madness::initialize(argc, argv);
 
   // Do some work here.
@@ -106,7 +109,9 @@ int main(int argc, char** argv) {
   return 0;
 }
 ```
-The `world` object created in the above code sample is used to define the distributed environment in which the array object will exist. You should use the MADNESS parallel runtime to improve the performance of your applications on parallel computer systems.
+`madness::initialize` initializes the MADWorld runtime and returns a reference to the default World object, which by default spans all MPI processes. `madness::finalize` shuts down the MADWorld runtime; after this it is no longer possible to use TiledArray, so this is typically done at the very end of the program. It is not possible to call `madness::initialize` more than once in your program.
+
+N.B. Since MADWorld depends on MPI, if MPI had not been initialized yet, `madness::initialize` will initialize MPI by calling [`MPI_Init_thread`](https://www.open-mpi.org/doc/current/man3/MPI_Init_thread.3.php). If MPI had already been initialized, then `madness::initialize` will only check that MPI initialization requested proper level of thread safety (serialized or full).
 
 ## Construct an array
 To construct a `DistArray` object, you must supply following the meta data:
