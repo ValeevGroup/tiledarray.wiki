@@ -146,9 +146,9 @@ int main(int argc, char* argv[]) {
 
 ## Construct an array
 To construct a `DistArray` object, you must supply following the meta data:
-* [`TiledRange`](Construct TiledRange object)
-* [process map](Construct a Process Map Object) (optional)
-* [`SparseShape`](Construct Shape Object) (block-sparse arrays only)
+* [TiledRange](#construct-tiledrange-object)
+* (optional) [Pmap](#construct-a-process-map-object)
+* (block-sparse only) [Shape](#construct-shape-object)
 
 ### Construct TiledRange object
 The tiling structure of Array is defined by a `TiledRange` object. A TiledRange consists of _N_ integer arrays, where each array represents the tile boundaries of a single dimension. For example, the following `TiledRange` constructor:
