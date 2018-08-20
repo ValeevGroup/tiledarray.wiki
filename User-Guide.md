@@ -111,7 +111,38 @@ int main(int argc, char* argv[]) {
 ```
 `madness::initialize` initializes the MADWorld runtime and returns a reference to the default World object, which by default spans all MPI processes. `madness::finalize` shuts down the MADWorld runtime; after this it is no longer possible to use TiledArray, so this is typically done at the very end of the program. It is not possible to call `madness::initialize` more than once in your program.
 
-N.B. Since MADWorld depends on MPI, if MPI had not been initialized yet, `madness::initialize` will initialize MPI by calling [`MPI_Init_thread`](https://www.open-mpi.org/doc/current/man3/MPI_Init_thread.3.php). If MPI had already been initialized, then `madness::initialize` will only check that MPI initialization requested proper level of thread safety (serialized or full).
+Since MADWorld depends on MPI, `madness::initialize` first checks if MPI had been initialized. If MPI is not yet initialized `madness::initialize` will do so by calling [`MPI_Init_thread`](https://www.open-mpi.org/doc/current/man3/MPI_Init_thread.3.php). If MPI had already been initialized, then `madness::initialize` will only check that MPI initialization requested proper level of thread safety (serialized or full).
+
+It is easy to initialize MADWorld on a subset of MPI processes by passing the corresponding MPI communicator to `madness::initialize`:
+```c++
+#include <tiledarray.h>
+
+int main(int argc, char* argv[]) {
+  // Initialize MPI
+  int thread_level_provided;
+  MPI_Init_thread(&argc, &argv, MPI_THREAD_MULTIPLE, &thread_level_provided);
+  assert(MPI_THREAD_MULTIPLE == thread_level_provided);
+
+  // create a communicator spanning even ranks only
+  int me;  MPI_Comm_rank(MPI_COMM_WORLD, &me);
+  MPI_Comm comm_evens; MPI_Comm_split(MPI_COMM_WORLD, (me % 2 ? MPI_UNDEFINED : 0), 0, &comm_evens);
+
+  // Initialize MADWorld on even ranks only
+  if (comm_evens != MPI_COMM_NULL) {
+    madness::World &world = madness::initialize(argc, argv, comm_evens);
+
+    // Do some work here.
+
+    // Finalize MADWorld
+    madness::finalize();
+  }
+
+  // Finalize MPI
+  MPI_Finalize();
+
+  return 0;
+}
+```
 
 ## Construct an array
 To construct a `DistArray` object, you must supply following the meta data:
