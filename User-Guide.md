@@ -331,12 +331,11 @@ Hash
 ```
 ### Construct Shape Object
 
-TiledArray supports two types of shapes: dense and sparse. If you arrays are dense, the default, then you do not need to provide a shape object when constructing your arrays. However, if you need block-sparse arrays, you must use the sparse variant of the `TA::DistArray` class; you will also need to provide a `TA::SparseShape` object to its constructor.
+TiledArray supports two types of arrays: dense and sparse. If you are using dense arrays then you do not need to provide a shape object when constructing your arrays. However, to use block-sparse arrays you must use the sparse variant of the `TA::DistArray` class; you will also need to provide a `TA::SparseShape` object to its constructor. Note: although it is possible to use user-defined Shape classes, here we only discuss the stadnard `TA::SparseShape` class provided as a standard component of TiledArray.
 
-There are two methods for constructing shape objects: distributed and replicated. You want to use distributed construction when computation of shape norms is expensive. When using distributed construction, the local of each shape is summed with the local data of all other nodes (via an all-reduce algorithm). Conversely, you want to use replicated construction when computing tile norms is inexpensive and takes less time than sharing the shape data.
+A `TA::SparseShape` can be thought of as a dense (local) array whose elements are the Frobenius norm values for each tile. Hence the extents of the shape object are simply the extents of the tile range of the TiledRange object. Frobenius norm is chosen since its submultiplicative character makes it possible to bound the norms of tensor products; this is essential to be able to predict the shape of the result of a tensor expression.
 
-A sparse shape can be constructed using tile norms provided as a dense tensor or a sequence of nonzero elements. For a mostly dense array (an array with few zeroes) specifying the data as a dense tensor
-is convenient, whereas for mostly sparse arrays the data should be provided as a nonzero element sequence.
+There are two methods for constructing shape objects: distributed and replicated. You want to use distributed construction when computation of shape norms is expensive. When using distributed construction, contributions to the shape are reduced over all processes (via an all-reduce algorithm). Conversely, you want to use replicated construction when computing tile norms is inexpensive and takes less time than sharing the shape data.
 
 The steps required to initialize a sparse shape are:
 
@@ -432,8 +431,10 @@ Then construct the `TA::SparseShape` object with the tile norm and tiled range.
 TA::SparseShape<float> shape(tile_norms, trange);
 ```
 
-### Construct an Array
-Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct a `DistArray` object. When constructing `DistArray` objects, the user must ensure that all arguments are identical.
+### Construct a DistArray
+Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct a `DistArray` object.
+
+When constructing `DistArray` objects, the user must ensure that all arguments are identical.
 ```c++
 // Construct a dense array with the default process map
 TA::TArrayD a1(world, trange);
@@ -448,6 +449,7 @@ TA::TSpArrayD a3(world, trange, shape);
 // Construct a sparse array with a user specified process map
 TA::TSpArrayD a4(world, trange, shape, pmap);
 ```
+
 ## Initializing Tiles 
 
 There are several methods available to initialize array tiles. Users can initialize tiles by calling a `Array::set` with index and
