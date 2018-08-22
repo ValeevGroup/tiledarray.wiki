@@ -151,21 +151,25 @@ To construct a `DistArray` object, you must supply following the meta data:
 * (block-sparse only) [Shape](#construct-shape-object)
 
 ### Construct TiledRange object
-The tiling structure of Array is defined by a `TiledRange` object. A TiledRange consists of _N_ integer arrays, where each array represents the tile boundaries of a single dimension. For example, the following `TiledRange` constructor:
+A TiledRange is defined by tensor/Cartesian product of tilings for each mode. Tiling for 1 mode is represented by class `TA::TiledRange1` which is most easily constructed by specifying tile boundaries as an array of indices. For example, the following code defines 2 tilings for interval [0,10), both consisting of 3 tiles:
 ```c++
-TiledArray::TiledRange tr{{0, 4, 8, 12, 16},
-                          {0, 4, 8, 12, 16}};
+TA::TiledRange1 TR0{0,3,8,10};
+TA::TiledRange1 TR1{0,4,7,10};
 ```
-specifies a two dimensional array with a set of 4 tiles in each dimension. These dimensions are specified in the order of decreasing significants (e.g. row-major for a 2D array). The boundaries of both dimensions are:
+The size of tiles in `TR0` are 3, 5, and 2, whereas `TR1`'s tiles has sizes 4, 3, and 3. Combining these tilings produces an order-2 `TiledRange`,
+```c++
+TA::TiledRange TR{TR0,TR1};
 ```
-[0,4); [4,8); [8,12); [12,16)
-```
-along both dimension. The tile boundaries must be given in ascending order such that `b[i+1] > b[i]`. A `DistArray` with the above structure would look like:
+with 3 tiles in each mode, for a total of `10 x 10` (or 100) elements partitioned into 9 tiles, as pictured below:
 
 [[images/tiledrange.png|height=250px]]
 
-which has `4 x 4` (or 16) tiles, and `16 x 16` (or 256) elements.  Note, while the above example shows uniform tiling, the tile dimensions may have arbitrary, non-uniform sizes. 
-
+`TR` can be constructed directly without defining `TiledRange1` objects first as follows:
+```c++
+TA::TiledRange TR{{0,3,8,10},
+                  {0,4,7,10}};
+```
+ 
 The TiledRange constructor in the above example is useful for simple examples and prototyping code. However, more production code it is necessary to construct `TiledRange` objects with an iterator list of `TiledRange1` objects. The following code generates a `TiledRange` object that has the same tiling as that of the previous example:
 ```c++
 // Construct tile boundary vector
