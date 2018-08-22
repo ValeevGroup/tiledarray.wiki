@@ -355,7 +355,7 @@ where `my_theshold` is the zero threshold you specify for your application. This
 
 #### Distributed SparseShape Construction
 
-With distributed SparseShape construction, the shape data is partially initialized on each processes. With this method, only set tile norms for **local** tiles, otherwise the norm data stored in shape will be artificially inflated.
+With distributed SparseShape construction, the shape data is _partially_ initialized in each process. With this method, only set tile norms for **local** tiles, otherwise the norm data stored in shape will be artificially inflated.
 
 The advantage of this method is that computation of tile norms is distributed among all processes, but requires communication between processes. Distributed construction is preferred when the cost of recomputing tile norms on all processes is too high or impractical. The tile norms are shared among processes by the `TiledArray::SparseShape` constructor via an all-reduce summation.
 
@@ -582,36 +582,32 @@ void make_tile(
 }
 ```
 # Complete Example Program
-This example shows a complete program that constructs arrays in parallel and preforms a tensor contraction.
+This example shows a complete program that constructs arrays in parallel and performs a tensor contraction.
 ```c++
-#include <tiledarray.h> // imports most TiledArray features
+#include <tiledarray.h>
 
-namespace TA = TiledArray;
-
-// Construct a second-order tensor tile that is filled with v
-TA::Array<double,2>::value_type
-make_tile(TA::Array<double, 2>::range_type& range, const double v) {
-  // Construct a tile
-  TA::Array<double, 2>::value_type tile(range);
+// Construct an order-2 tensor tile filled with v
+auto make_tile(const TA::Range& range, const double v) {
+  // Allocate a tile
+  TA::TensorD tile(range);
   std::fill(tile.begin(), tile.end(), v);
 
   return tile;
 }
 
 // Fill array x with value v
-void init_array(TA::Array<double, 2>& x, const double v) {
+void init_array(TA::TArrayD& x, const double v) {
   // Add local tiles to a
-  for(TA::Array<double, 4>::iterator it = x.begin(); it != x.end(); ++it) {
+  for(auto it = x.begin(); it != x.end(); ++it) {
     // Construct a tile using a MADNESS task.
-    madness::Future<TA::Array<double, 2>::value_type> tile =
-        x.world().taskq.add(& make_tile, x.trange().make_tile_range(it.ordinal()), v);
+    auto tile = x.world().taskq.add(make_tile, x.trange().make_tile_range(it.ordinal()), v);
 
     // Insert the tile into the array
     *it = tile;
   }
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char* argv[]) {
   // Initialize runtime
   madness::World& world = madness::initialize(argc, argv);
 
@@ -628,9 +624,9 @@ int main(int argc, char** argv) {
   TA::TiledRange trange(ranges.begin(), ranges.end());
 
   // Construct array objects.
-  TA::Array<double, 2> a(world, trange);
-  TA::Array<double, 2> b(world, trange);
-  TA::Array<double, 2> c(world, trange);
+  TA::TArrayD a(world, trange);
+  TA::TArrayD b(world, trange);
+  TA::TArrayD c(world, trange);
 
   // Initialize a and b.
   init_array(a, 3.0);
