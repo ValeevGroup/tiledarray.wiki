@@ -432,21 +432,40 @@ TA::SparseShape<float> shape(tile_norms, trange);
 ```
 
 ### Construct a DistArray
-Once you have a `TiledRange` and optionally a shape and process map constructed, you are ready to construct a `DistArray` object.
+Once you have a TiledRange and optionally shape and process map constructed, you are ready to construct a DistArray object. `TA::DistArray` class is parametrized by 2 types:
+* `Tile` -- an Array type used to represent tiles of the DistArray object.
+* `Policy` -- a policy type that configures the behavior of DistArray; this includes whether DistArray is dense or block-sparse, which Range and TiledRange types are used, etc.
+
+The ability to parametrize `TA::DistArray` is essential for many advanced applications: for example, the ability to customize tiles makes it possible to compute with arrays whose tiles are generated lazily (on-the-fly), support computing on heterogeneous platforms and/or with disk/NVRAM-based tile storage, utilize compressed tile formats, use multiprecision representations, etc. Similarly, by customizing Policy it is possible to implement more general sparsity types than illustrated in this guide. However, user-defined Tiles and Policies is a more advanced topic that will be covered elsewhere; here we will focus on the two most common cases that are supported out-of-the-box: dense and block-sparse DistArray with dense CPU-only tiles over integers, reals, and complex numbers. To make using such DistArrays easier TiledArray defines the following type aliases:
+* `TA::TArray<Ring>`: dense DistArray over ring type `Ring` (alias for `TA::DistArray<TA::Tensor<Ring>,TA::DensePolicy>`)
+* `TA::TArrayD`: dense DistArray over `double` (alias for `TA::TArray<double>`)
+* `TA::TArrayF`: dense DistArray over `float`
+* `TA::TArrayZ`: dense DistArray over `std::complex<double>`
+* `TA::TArrayC`: dense DistArray over `std::complex<float>`
+* `TA::TArrayI`: dense DistArray over `int`
+* `TA::TArrayL`: dense DistArray over `long`
+* `TA::TSpArray<Ring>`: block-sparse DistArray over ring type `Ring` (alias for `TA::DistArray<TA::Tensor<Ring>,TA::SparsePolicy>`)
+* `TA::TSpArrayD`: block-sparse DistArray over `double` (alias for `TA::TSpArray<double>`)
+* `TA::TSpArrayF`: block-sparse DistArray over `float`
+* `TA::TSpArrayZ`: block-sparse DistArray over `std::complex<double>`
+* `TA::TSpArrayC`: block-sparse DistArray over `std::complex<float>`
+* `TA::TSpArrayI`: block-sparse DistArray over `int`
+* `TA::TSpArrayL`: block-sparse DistArray over `long`
+
+Throughout the rest of the guide we will use these aliases instead of using more verbose `TA::DistArray` type (note, however, that when debugging your code that uses these aliases most debuggers will show the name of the full type rather than the alias names).
 
 When constructing `DistArray` objects, the user must ensure that all arguments are identical.
 ```c++
-// Construct a dense array with the default process map
+// Construct a dense DistArray (of doubles) with the default process map
 TA::TArrayD a1(world, trange);
 
-// Construct a dense array with a user specified process map
+// Construct a dense DistArray with a user specified process map
 TA::TArrayD a2(world, trange, pmap);
 
-
-// Construct a sparse array with the default process map
+// Construct a sparse DistArray with the default process map
 TA::TSpArrayD a3(world, trange, shape);
 
-// Construct a sparse array with a user specified process map
+// Construct a sparse DistArray with a user specified process map
 TA::TSpArrayD a4(world, trange, shape, pmap);
 ```
 
