@@ -528,15 +528,16 @@ for(auto it = begin(array); it != end(array); ++it) {
   auto tile = decltype(array)::value_type(array.trange().make_tile_range(it.index()));
 
   // Store a reference to the start and finish array of the tile
-  const auto& start = tile.range().start();
-  const auto& finish = tile.range().finish();
+  const auto& lobound = tile.range().lobound();
+  const auto& upbound = tile.range().upbound();
 
   // Fill tile with data
+  // this explicitly assumes order-4 tensors!
   std::vector<std::size_t> i(4, 0ul);
-  for(i[0] = start[0]; i[0] < finish[0]; ++i[0])
-    for(i[1] = start[1]; i[1] < finish[1]; ++i[1])
-      for(i[2] = start[2]; i[2] < finish[2]; ++i[2])
-        for(i[3] = start[3]; i[3] < finish[3]; ++i[3])
+  for(i[0] = lobound[0]; i[0] != upbound[0]; ++i[0])
+    for(i[1] = lobound[1]; i[1] != upbound[1]; ++i[1])
+      for(i[2] = lobound[2]; i[2] != upbound[2]; ++i[2])
+        for(i[3] = lobound[3]; i[3] != upbound[3]; ++i[3])
           tile[i] = 0.0;
 
   // Insert the tile into the array
@@ -547,14 +548,12 @@ for(auto it = begin(array); it != end(array); ++it) {
 Note that in the examples shown so far tile initialization is parallelized over MPI processes only; on each process on the main thread does the initialization work. To parallelize over threads on each process we can
 also initialize tiles by submitting within MADNESS tasks. To do this we need to define a task function that will generate tiles. For example:
 ```c++
-// Construct a fourth-order tensor tile that is filled with zeros
-auto make_tile(TArrayD::range_type& range) {
+auto make_tile(const TA::Range& range) {
   // Construct a tile
-  TArrayD::value_type tile(range);
+  TA::TArrayD::value_type tile(range);
 
   // Fill tile with data
-  for(std::size_t i = 0; i < tile.size(); ++i)
-    tile[i] = 0.0;
+  std::fill(tile.begin(), tile.end(), 0.0);
 
   return tile;
 }
@@ -562,10 +561,9 @@ auto make_tile(TArrayD::range_type& range) {
 Using `make_tile()`, the first example can be rewritten to generate tiles in parallel.
 ```c++
 // Add local tiles
-for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
+for(auto it = begin(array); it != end(array); ++it) {
   // Construct a tile using a MADNESS task.
-  madness::Future<TArrayD::value_type> tile =
-      world.taskq.add(& make_tile, array.trange().make_tile_range(it.ordinal()));
+  auto tile = world.taskq.add(& make_tile, array.trange().make_tile_range(it.index()));
 
   // Insert the tile into the array
   *it = tile;
@@ -632,7 +630,7 @@ This example shows a complete program that constructs arrays in parallel and per
 ```c++
 #include <tiledarray.h>
 
-// Construct an order-2 tensor tile filled with v
+// Construct a TA::TensorD filled with v
 auto make_tile(const TA::Range& range, const double v) {
   // Allocate a tile
   TA::TensorD tile(range);
@@ -646,7 +644,7 @@ void init_array(TA::TArrayD& x, const double v) {
   // Add local tiles to a
   for(auto it = x.begin(); it != x.end(); ++it) {
     // Construct a tile using a MADNESS task.
-    auto tile = x.world().taskq.add(make_tile, x.trange().make_tile_range(it.ordinal()), v);
+    auto tile = x.world().taskq.add(make_tile, x.trange().make_tile_range(it.index()), v);
 
     // Insert the tile into the array
     *it = tile;
