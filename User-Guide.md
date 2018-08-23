@@ -529,6 +529,13 @@ for(Array<double, 4>::iterator it = array.begin(); it != array.end(); ++it) {
   *it = tile;
 }
 ```
+Pushing off the initialization work to MADNESS tasks makes initialization asynchronous,
+i.e. actual initialization work will happen after task creation. However,
+in general there is no need to wait for the initialization work to complete:
+it is completely safe to use `array` in TiledArray expressions even though its initialization
+may not be complete yet. `DistArray` was designed for such
+asynchronous execution from the ground up.
+
 ### Optimized Tile Initialization
 
 In the above example, we generated one task per tile. However, there is a small overhead associated with generating and running a task. If the tiles are very small and/or the time required to initialize a tile is very small, then the overhead from creating and running tasks may cause your application to run slower in parallel than serially. To alleviate this problem we need to create tasks that initialize several tiles at once.
@@ -646,13 +653,17 @@ int main(int argc, char* argv[]) {
   // Print the result tensor, c.
   std::cout << "c = \n" << c << "\n";
 
-  // Wait for all the computation to complete before exiting
-  world.gop.fence();
-
   madness::finalize();
   return 0;
 }
 ```
+
+Note that the tasks that initialize `a` and `b` will execute during and
+after the corresponding `init_array` statements; in fact initialization of `a`
+and `b` can overlap.. If your initialization work needs to be performed in
+particular sequence you may need to add `world.gop.fence()` to ensure that all
+preceding work in the particular world has finished.
+
 ### Constructing Replicated Arrays
 
 There are two methods for generating replicated Arrays. The first method distributes computation, where data for each tile is generated on one node and distributed to all other nodes. The communication cost for this method is `O(n(n-1))`. This type of construction is appropriate when the data is small but expensive to compute.
@@ -691,23 +702,23 @@ array.make_replicated();
 The procedure for constructing a replicated array with replicated computation is similar to the distributed computation method, except the array is constructed with a replicated process map (pmap).
 ```c++
 // Construct a replicated array.
-std::shared_ptr<TiledArray<double, 4>::pmap_interface> replicated_pmap =
-    new TiledArray::ReplicatedPmap(world, trange.tiling().volume());
-TiledArray::Array<double, 4> array(world, trange, replicated_pmap);
+auto replicated_pmap = std::make_shared<TA::detail::ReplicatedPmap>(world, trange.tiles_range().volume());
+TA::TArrayD array(world, trange, replicated_pmap);
 
 // Add all tiles
-for(Array<double, 4>::size_type i = 0; i < array.size(); ++i) {
+for(TArrayD::size_type i = 0; i < array.size(); ++i) {
   // Construct a tile using a MADNESS task.
-  madness::Future<Array<double, 4>::value_type> tile =
-      world.taskq.add(& make_tile, array.trange().make_tile_range(i));
+  auto tile =
+    world.taskq.add(& make_tile, array.trange().make_tile_range(i));
 
   // Insert the tile into the array
   array.set(i, tile);
 }
 ```
+
 # Tensor Expressions
 
-Examples of tensor expression:
+Examples of tensor expressions:
 ```c++
 E("i,j") = 2.0 * A("i,k") * B("k,j") + C("k,j") * D("k,i");
 
