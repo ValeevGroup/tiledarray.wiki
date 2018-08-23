@@ -569,35 +569,27 @@ for(auto it = begin(array); it != end(array); ++it) {
   *it = tile;
 }
 ```
+
 ### Optimized Tile Initialization
 
 In the above example, we generated one task per tile. However, there is a small overhead associated with generating and running a task. If the tiles are very small and/or the time required to initialize a tile is very small, then the overhead from creating and running tasks may cause your application to run slower in parallel than serially. To alleviate this problem we need to create tasks that initialize several tiles at once.
 
 The example below, does this by recursively dividing an iterator range in half until the number of elements in the range is less than or equal to `block_size`. Once the size of the iterator range is small enough, the task will initialize the tiles in the iterator subrange. You do not want to make block size too small or too big, but it is usually fairly easy to achieve optimal performance.
+
 ```c++
-void make_array(TArrayD &array, std::size_t block_size) {
-  make_tile_task(array, array.begin(), array.end(), block_size);
-}
-
-template <typename Iterator>
-void make_tile_task(TArrayD &array, Iterator first, Iterator last, const std::size_t block_size){
-  //Generate a madness task to make tile.  This assumes you defined the trange for array elsewhere. 
-  array.world().taskq.add(& make_tile<Iterator>, array, first, last, Block_size);
-}
-
-// Construct a fourth-order tensor tile that is filled with zeros
+// Construct a tile filled with zeros
 template <typename Iterator>
 void make_tile(
-               TArrayD& array,
-               Iterator first, 
-               Iterator last,
-               const std::size_t block_size)
+    TA::TArrayD& array,
+    Iterator first,
+    Iterator last,
+    const std::size_t block_size)
 {
   //Make tasks that generate more than one tile.
   std::size_t size = std::distance(first, last);
   while(size > block_size) {
     // Divide the iterator range in half, middle = (last - first)/2
-    Iterator middle = first; 
+    Iterator middle = first;
     size /= 2;
     std::advance(middle, size);
 
@@ -607,33 +599,47 @@ void make_tile(
     // This task will now evaluate first to middle
     last = middle;
   }// This loop uses tasks to generates tasks.
-   // once the size is small enough then use the current task to assign tiles. 
+  // once the size is small enough then use the current task to assign tiles.
 
-  // Assign portion of array 
+  // Assign portion of array
   for(; first != last; ++first) {
 
-  // Construct tile
-  TArrayD::value_type
-      tile(array.trange().make_tiled_range(first.ordinal()));
+    // Construct tile
+    auto tile = TA::TArrayD::value_type(array.trange().make_tile_range(first.index()));
 
-  // Fill tile with your data, here it is 0's 
-  for(std::size_t i = 0, i < tile.size(); ++i)
-    tile[i] = 0.0;
+    // Fill tile with your data, here it is 0's
+    std::fill(tile.begin(), tile.end(), 0.0);
 
     // Add the tile to the array
     *first = tile;
   }
 }
+
+template <typename Iterator>
+void make_tile_task(TA::TArrayD &array, Iterator first, Iterator last, const std::size_t block_size){
+  //Generate a madness task to make tile.  This assumes you defined the trange for array elsewhere.
+  array.world().taskq.add(& make_tile<Iterator>, array, first, last, block_size);
+}
+
+void make_array(TA::TArrayD &array, std::size_t block_size) {
+  make_tile_task(array, begin(array), end(array), block_size);
+}
 ```
+`make_array` is the top-level function that initializes an array:
+```c++
+make_array(array, 2);  // each task will initialize up to 2 tiles
+```
+
 # Complete Example Program
 This example shows a complete program that constructs arrays in parallel and performs a tensor contraction.
 ```c++
 #include <tiledarray.h>
 
-// Construct a TA::TensorD filled with v
+// Construct a TA::Tensor<T> filled with v
+template <typename T>
 auto make_tile(const TA::Range& range, const double v) {
   // Allocate a tile
-  TA::TensorD tile(range);
+  TA::Tensor<T> tile(range);
   std::fill(tile.begin(), tile.end(), v);
 
   return tile;
@@ -642,9 +648,9 @@ auto make_tile(const TA::Range& range, const double v) {
 // Fill array x with value v
 void init_array(TA::TArrayD& x, const double v) {
   // Add local tiles to a
-  for(auto it = x.begin(); it != x.end(); ++it) {
+  for(auto it = begin(x); it != end(x); ++it) {
     // Construct a tile using a MADNESS task.
-    auto tile = x.world().taskq.add(make_tile, x.trange().make_tile_range(it.index()), v);
+    auto tile = x.world().taskq.add(make_tile<double>, x.trange().make_tile_range(it.index()), v);
 
     // Insert the tile into the array
     *it = tile;
@@ -653,7 +659,7 @@ void init_array(TA::TArrayD& x, const double v) {
 
 int main(int argc, char* argv[]) {
   // Initialize runtime
-  madness::World& world = madness::initialize(argc, argv);
+  auto& world = madness::initialize(argc, argv);
 
   // Construct tile boundary vector
   std::vector<std::size_t> tile_boundaries;
@@ -693,6 +699,7 @@ int main(int argc, char* argv[]) {
   return 0;
 }
 ```
+
 ### Constructing Replicated Arrays
 
 There are two methods for generating replicated Arrays. The first method distributes computation, where data for each tile is generated on one node and distributed to all other nodes. The communication cost for this method is `O(n(n-1))`. This type of construction is appropriate when the data is small but expensive to compute.
