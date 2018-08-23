@@ -454,7 +454,7 @@ The ability to parametrize `TA::DistArray` is essential for many advanced applic
 
 Throughout the rest of the guide we will use these aliases instead of using more verbose `TA::DistArray` type (note, however, that when debugging your code that uses these aliases most debuggers will show the name of the full type rather than the alias names).
 
-When constructing `DistArray` objects, the user must ensure that all arguments are identical.
+This example demonstrates how to construct dense and sparse DistArrays:
 ```c++
 // Construct a dense DistArray (of doubles) with the default process map
 TA::TArrayD a1(world, trange);
@@ -469,6 +469,8 @@ TA::TSpArrayD a3(world, trange, shape);
 TA::TSpArrayD a4(world, trange, shape, pmap);
 ```
 
+Recall that `DistArray` objects have their data _distributed_ across the entire World in which they are constructed. To ensure a consistent state their constructor is a _collective_ operation, i.e. it must be invoked  on every processor with the same arguments.
+
 ## Initializing Tiles 
 
 There are several methods available to initialize array tiles. Users can initialize tiles by calling a `Array::set` with index and
@@ -478,13 +480,15 @@ There are several methods available to initialize array tiles. Users can initial
 * a constant to fill the tile.
 The preferred method is to construct tiles via MADNESS tasks and provide a `madness::Future` for the tile (see example below).
 
-### Initialize Arrays with Tensor Objects
-The first method is to explicitly initialize each local tile. The outer loop in this example iterates over only the local tiles of `DistArray`. The inner loop iterates over the elements of each tile and assigns a value of 0.0.
+### Explicit Tile Initialization
+The easiest method to initialize a DistArray is to loop over local tiles and explicitly initialize each tile. This method distributes initialization work over all processes in the World. Here's the example:
 ```c++
-// Add local tiles
+// construct a dense array
+TA::TArrayD array(world...);
+// initialize local tiles
 for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
   // Construct a tile
-  TArrayD::value_type tile(array.trange().make_tile_range(it.ordinal()));
+  TArrayD::value_type tile(array.trange().make_tile_range(it.index()));
 
   // Fill tile with data
   for(std::size_t i = 0; i < tile.size(); ++i)
@@ -494,12 +498,40 @@ for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
   *it = tile;
 }
 ```
+The outer loop in this example iterates over the local tiles of `array`. Within the loop body we first create an tile (an object of `TArrayD::value_type` type, which in this case is `TA::Tensor<double>`). Then we loop over its elements and assign each to zero.
+
+N.B. Of course, filling a DistArray is such a common use case that there's already a method for that:
+```c++
+// construct a dense array
+TA::TArrayD array(world...);
+// fill it with zeroes
+array.fill(0.0);
+```
+
+There are more serious issues with the last example. First, it is too verbose. Second, it's not generic enough (i.e. trying to reuse it for a sparse DistArray would require changing a few lines). Both issues can be solved by using modern C++ features:
+```c++
+// initialize local tiles
+for(auto it = begin(array); it != end(array); ++it) {
+  // Construct a tile
+  auto tile = decltype(array)::value_type(array.trange().make_tile_range(it.index()));
+
+  // Fill tile with data
+  std::fill(tile.begin(), tile.end(), 0.0);
+
+  // Insert the tile into the array
+  *it = tile;
+}
+```
+The new code is better in a few ways:
+* explicit use of `array`'s type is eliminated thanks to `auto` and `decltype` (caveat: type deduction can make it more difficult to diagnose compilation errors or introduce unwanted conversions), and
+* inner loop has been replaced by a more efficient and cleaner `std::fill`.
+
 You can also initialize tile elements using a coordinate index instead of an integral index. The following example is equivalent to the previous example, except the tile elements are accessed via a coordinate index.
 ```c++
 // Add local tiles
 for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
   // Construct a tile
-  TArrayD::value_type tile(array.trange().make_tile_range(it.ordinal()));
+  TArrayD::value_type tile(array.trange().make_tile_range(it.index()));
 
   // Store a reference to the start and finish array of the tile
   // Note: This is done for convenience.
