@@ -715,24 +715,21 @@ The procedure for constructing a replicated array with distributed computation i
 // Construct a distributed array.
 TA::TArrayD array(world, trange);
 
-// Create an iterator range that will iterate over the indices of local tiles
-TArrayD::pmap_interface::const_iterator it = array.pmap()->begin();
-TArrayD::pmap_interface::const_iterator end = array.pmap()->end();
-
 // Add local tiles
-for(; it != end; ++it) {
+for(auto it = begin(array); it != end(array); ++it) {
   // Construct a tile using a MADNESS task.
-  madness::Future<TArrayD::value_type> tile =
-      world.taskq.add(& make_tile, array.trange().make_tile_range(*it));
+  auto tile =
+    world.taskq.add(& make_tile, array.trange().make_tile_range(it.index()));
 
   // Insert the tile into the array
-  array.set(*it, tile);
+  array.set(it.index(), tile);
 }
 
 // Convert the distributed array to a replicated array,
 // add distribute data.
 array.make_replicated();
 ```
+
 #### Replicated Computation
 
 The procedure for constructing a replicated array with replicated computation is similar to the distributed computation method, except the array is constructed with a replicated process map (pmap).
