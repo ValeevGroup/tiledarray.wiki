@@ -483,9 +483,9 @@ The preferred method is to construct tiles via MADNESS tasks and provide a `madn
 ### Explicit Tile Initialization
 The easiest method to initialize a DistArray is to loop over local tiles and explicitly initialize each tile. This method distributes initialization work over all processes in the World. Here's the example:
 ```c++
-// construct a dense array
+// Construct a dense array
 TA::TArrayD array(world...);
-// initialize local tiles
+// Initialize local tiles
 for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
   // Construct a tile
   TArrayD::value_type tile(array.trange().make_tile_range(it.index()));
@@ -500,17 +500,11 @@ for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
 ```
 The outer loop in this example iterates over the local tiles of `array`. Within the loop body we first create an tile (an object of `TArrayD::value_type` type, which in this case is `TA::Tensor<double>`). Then we loop over its elements and assign each to zero.
 
-N.B. Of course, filling a DistArray is such a common use case that there's already a method for that:
-```c++
-// construct a dense array
-TA::TArrayD array(world...);
-// fill it with zeroes
-array.fill(0.0);
-```
+N.B. Of course, filling a DistArray with a constant is such a common use case that there's already a method for exactly that: `array.fill(0.0)`.
 
 There are more serious issues with the last example. First, it is too verbose. Second, it's not generic enough (i.e. trying to reuse it for a sparse DistArray would require changing a few lines). Both issues can be solved by using modern C++ features:
 ```c++
-// initialize local tiles
+// Initialize local tiles
 for(auto it = begin(array); it != end(array); ++it) {
   // Construct a tile
   auto tile = decltype(array)::value_type(array.trange().make_tile_range(it.index()));
@@ -526,19 +520,16 @@ The new code is better in a few ways:
 * explicit use of `array`'s type is eliminated thanks to `auto` and `decltype` (caveat: type deduction can make it more difficult to diagnose compilation errors or introduce unwanted conversions), and
 * inner loop has been replaced by a more efficient and cleaner `std::fill`.
 
-You can also initialize tile elements using a coordinate index instead of an integral index. The following example is equivalent to the previous example, except the tile elements are accessed via a coordinate index.
+You can also initialize tile elements using a coordinate index instead of an ordinal index. The following example is equivalent to the previous example, except the tile elements are accessed via a coordinate index.
 ```c++
 // Add local tiles
-for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
+for(auto it = begin(array); it != end(array); ++it) {
   // Construct a tile
-  TArrayD::value_type tile(array.trange().make_tile_range(it.index()));
+  auto tile = decltype(array)::value_type(array.trange().make_tile_range(it.index()));
 
   // Store a reference to the start and finish array of the tile
-  // Note: This is done for convenience.
-  const TArrayD::range_type::size_array& start =
-      tile.range().start();
-  const TArrayD::range_type::size_array& finish =
-      tile.range().finish();
+  const auto& start = tile.range().start();
+  const auto& finish = tile.range().finish();
 
   // Fill tile with data
   std::vector<std::size_t> i(4, 0ul);
@@ -552,11 +543,12 @@ for(TArrayD::iterator it = array.begin(); it != array.end(); ++it) {
   *it = tile;
 }
 ```
-We can also construct the tiles in parallel with MADNESS tasks. To do this we need to define a task function that will generate tiles. For example:
+
+Note that in the examples shown so far tile initialization is parallelized over MPI processes only; on each process on the main thread does the initialization work. To parallelize over threads on each process we can
+also initialize tiles by submitting within MADNESS tasks. To do this we need to define a task function that will generate tiles. For example:
 ```c++
 // Construct a fourth-order tensor tile that is filled with zeros
-TA::TArrayD::value_type
-make_tile(TArrayD::range_type& range) {
+auto make_tile(TArrayD::range_type& range) {
   // Construct a tile
   TArrayD::value_type tile(range);
 
