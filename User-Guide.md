@@ -643,7 +643,7 @@ This example shows a complete program that constructs arrays in parallel and per
 
 // Construct a TA::Tensor<T> filled with v
 template <typename T>
-auto make_tile(const TA::Range& range, const double v) {
+TA::Tensor<T> make_tile(const TA::Range& range, const double v) {
   // Allocate a tile
   TA::Tensor<T> tile(range);
   std::fill(tile.begin(), tile.end(), v);
