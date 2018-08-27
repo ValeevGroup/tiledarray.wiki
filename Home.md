@@ -10,7 +10,7 @@ If you are new to TiledArray, you should read the following pages.
 * [[Tutorial TiledArray and Eigen]]: How to use TiledArray with Eigen.
 
 ### TiledArray API Reference:
-* [v0.7.0-alpha](http://valeevgroup.github.io/tiledarray_doc/v0.7.0-alpha)
+* [master](http://valeevgroup.github.io/tiledarray/master/doc/html/index.html)
 
 ### Administration
 * [[Travis-CI Administration Notes]]
