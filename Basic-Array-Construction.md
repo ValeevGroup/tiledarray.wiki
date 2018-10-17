@@ -154,7 +154,7 @@ The following example constructs a dense array and fills all tiles with `1`. In 
 namespace TA = TiledArray;
 
 // Task function used to initialize tiles
-TA::TensorD file_tile(TA::Range& range, const double value) {
+TA::TensorD make_tile(TA::Range& range, const double value) {
   // Construct tile
   TA::TensorD tile(range);
 
@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
   for(const auto index : * a.get_pmap()) {
     // Spawn tasks to initialize tiles
     TA::Future<TA::TensorD> tile =
-        world.taskq.add(& fill_tile, a.trange().make_tile_range(index), 1.0);
+        world.taskq.add(& make_tile, a.trange().make_tile_range(index), 1.0);
     // Set the tile at index
     a.set(index, tile);
   }
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
   // Iterate over local tiles with the array iterator
   for(TA::TArrayD::iterator it = b.begin(); it != b.end(); ++it) {
     // Spawn tasks to initialize tiles and set the result via the iterator
-    *it = world.taskq.add(& fill_tile, b.trange().make_tile_range(it.ordinal()));
+    *it = world.taskq.add(& make_tile, b.trange().make_tile_range(it.ordinal()));
   }
 
   // Do something useful here ...
@@ -213,7 +213,7 @@ namespace TA = TiledArray;
 
 
 // Task function used to initialize tiles
-TA::TensorD fill_tile(TA::Range& range, const double value) {
+TA::TensorD make_tile(TA::Range& range, const double value) {
   // Construct tile
   TA::TensorD tile(range);
 
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
     // Spawn tasks to initialize tiles
     TA::Future<TA::TensorD> tile =
         world.taskq.add(
-            & fill_tile, // task function
+            & make_tile, // task function
             a.trange().make_tile_range(index), 1.0); // task arguments
 
     // Set the tile at index
