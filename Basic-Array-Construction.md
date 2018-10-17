@@ -92,7 +92,7 @@ DistArray::DistArray(World& world,
 #### Unary transform constructor
 This constructor uses the meta data of `other` to initialize the meta data of the new array. In addition, the tiles of the new array are also initialized using the `op` function/functor, which creates a transformed copy of the tiles in `other`. This ctor can also be used for tile type conversion.
 * `other` The array to be copied; must have same policy type `Policy` as that of the array being constructed, but can have a different tile type `ArgTile`.
-* `op` A function/functor that transforms the tiles of other; the following must be a valid expression `op(Tile& out_file, const ArgTile& in_tile)`, where `Tile` is the tile type of the array being constructed.
+* `op` A function/functor that transforms the tiles of other; the following must be a valid expression `op(Tile& out_tile, const ArgTile& in_tile)`, where `Tile` is the tile type of the array being constructed.
 ```c++
 template <typename ArgTile, typename Op>
 DistArray::DistArray(const DistArray<ArgTile,Policy>& other, Op&& op);
