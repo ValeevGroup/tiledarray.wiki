@@ -19,7 +19,7 @@ This method requires Docker installed on your local machine. This also assumes t
     * `export GCC_VERSION=VVV` where `VVV` should be the GCC version to be used. The currently valid values are `5`, `6`, `7`, and `8`.
     * `export CXX=g++`
   * If want to use Clang C++ compiler (clang++):
-    * `export GCC_VERSION=7`
+    * `export GCC_VERSION=8`
     * `export CLANG_VERSION=VVV` where `VVV` should be the Clang version to be used. The currently valid value is `7`.
     * `export CXX=clang++`
 5. Build prerequisites (MPICH, MADNESS+Elemental), TiledArray, and run tests: `./build.sh`
