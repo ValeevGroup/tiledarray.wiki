@@ -16,4 +16,4 @@ In addition to [the environment variables that control the CUDA runtime behavior
 * `CUDA_VISIBLE_DEVICES` -- This CUDA runtime environment variable is queried by TiledArray to determine mapping of CUDA devices on a multi-GPU node to MPI ranks.
   * By default (i.e. when this variable is not set) TiledArray will map 1 device (in the order of increasing rank) to each MPI rank.
   * If this variable is set, TiledArray assumes that the user mapped the devices to the MPI ranks appropriately (e.g. using a resource manager like `jsrun`) and only checks that each rank has access to 1 CUDA device.
-  * 
+
