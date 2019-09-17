@@ -2,7 +2,8 @@
 If you are new to TiledArray, you should read the following pages.
 
 * [Building TiledArray](https://github.com/ValeevGroup/tiledarray/blob/master/INSTALL.md)
-* [[User Guide]]: How to use TiledArray to perform basic dense and block-sparse tensor arithmetic.
+* [[Developer Guide]]: How to use TiledArray to perform basic dense and block-sparse tensor arithmetic.
+* [[Optimization Guide]]: How to control and improve TiledArray performance.
 
 ### Special Topics
 * [[Customizing Arrays]]: How to implement custom tiles, shapes, etc.
