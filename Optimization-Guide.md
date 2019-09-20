@@ -5,7 +5,16 @@ The overall efficiency of a TiledArray-based program is controlled by a number f
 
 # Runtime parameters
 
-## MADNESS Runtime
+## MADWorld Runtime
+
+These parameters control the behavior of the MADNESS parallel runtime:
+* `MAD_NUM_THREADS` -- Sets the total number of threads to be used
+by MADWorld tasks.  When running with just one process all threads are
+devoted to computation (1 main thread with the remainder in the thread
+pool).  When running with multiple MPI processes, one of the threads
+is devoted to communication. [Default = number of cores reported by ]
+* `MAD_BUFFER_SIZE` -- [Default=1.5MB]
+* `MAD_RECV_BUFFERS` -- [Default=128]
 
 ## MPI
 
