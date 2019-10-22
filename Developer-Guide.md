@@ -74,7 +74,7 @@ P.S. It sometimes may be possible to reduce source code couplings by importing o
 TiledArray exposes several features of the MADWorld programming model, most importantly
 *worlds*, *tasks*, and *futures*.
 
-A world, represented by an object of `madness::World` class,
+A world, represented by an object of `TA::World` class (which is currently just an alias to `madness::World`),
 represents a collection of MPI processes.
 World is an extension of the MPI (intra)communicator concept that provides not only a communication context
 but also an execution context (such as task queue, etc.). Each array in TiledArray
@@ -95,25 +95,25 @@ Let's walk through each step in detail.
 
 ## Initializing the Parallel Runtime Environment
 
-To use TiledArray it is necessary to first initialize the [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) runtime environment.
+To use TiledArray it is necessary to first initialize its runtime environment, such as [MADNESS](https://github.com/m-a-d-n-e-s-s/madness) and its dependents, CUDA, etc:
 ```c++
 #include <tiledarray.h> // imports most TiledArray features
 
 int main(int argc, char* argv[]) {
-  // Initialize MADWorld
-  madness::World& world = madness::initialize(argc, argv);
+  // Initialize TiledArray
+  auto& world = TA::initialize(argc, argv);
 
   // Do some work here.
 
-  madness::finalize();
+  TA::finalize();
   return 0;
 }
 ```
-`madness::initialize` initializes the MADWorld runtime and returns a reference to the default World object, which by default spans all MPI processes. `madness::finalize` shuts down the MADWorld runtime; after this it is no longer possible to use TiledArray, so this is typically done at the very end of the program. It is not possible to call `madness::initialize` more than once in your program.
+`TA::initialize` initializes the TiledArray runtime and returns a reference to the default World object, which by default spans all MPI processes. `TA::finalize` shuts down the TiledArray runtime; after this it is no longer possible to use TiledArray, so this is typically done at the very end of the program. It is *not possible* to call `TA::initialize` *more than once* in your program.
 
-Since MADWorld depends on MPI, `madness::initialize` first checks if MPI had been initialized. If MPI is not yet initialized `madness::initialize` will do so by calling [`MPI_Init_thread`](https://www.open-mpi.org/doc/current/man3/MPI_Init_thread.3.php). If MPI had already been initialized, then `madness::initialize` will only check that MPI initialization requested proper level of thread safety (serialized or full).
+Since TiledArray depends on MPI (via MADWorld), `TA::initialize` first checks if MPI had been initialized. If MPI is not yet initialized `TA::initialize` will do so by calling [`MPI_Init_thread`](https://www.open-mpi.org/doc/current/man3/MPI_Init_thread.3.php). If MPI had already been initialized, then `TA::initialize` will only check that MPI initialization requested proper level of thread safety (serialized or full).
 
-It is easy to initialize MADWorld on a subset of MPI processes by passing the corresponding MPI communicator to `madness::initialize`:
+It is easy to initialize TiledArray on a subset of MPI processes by passing the corresponding MPI communicator to `TA::initialize`:
 ```c++
 #include <tiledarray.h>
 
@@ -127,17 +127,17 @@ int main(int argc, char* argv[]) {
   int me;  MPI_Comm_rank(MPI_COMM_WORLD, &me);
   MPI_Comm comm_evens; MPI_Comm_split(MPI_COMM_WORLD, (me % 2 ? MPI_UNDEFINED : 0), 0, &comm_evens);
 
-  // Initialize MADWorld on even ranks only
+  // Initialize TiledArray on even ranks only
   if (comm_evens != MPI_COMM_NULL) {
-    madness::World &world = madness::initialize(argc, argv, comm_evens);
+    auto& world = TA::initialize(argc, argv, comm_evens);
 
     // Do some work here.
 
-    // Finalize MADWorld
-    madness::finalize();
+    // Finalize TiledArray
+    TA::finalize();
   }
 
-  // Finalize MPI
+  // must finalize MPI since we initialized it ourselves
   MPI_Finalize();
 
   return 0;
@@ -665,7 +665,7 @@ void init_array(TA::TArrayD& x, const double v) {
 
 int main(int argc, char* argv[]) {
   // Initialize runtime
-  auto& world = madness::initialize(argc, argv);
+  auto& world = TA::initialize(argc, argv);
 
   // Construct tile boundary vector
   std::vector<std::size_t> tile_boundaries;
@@ -698,7 +698,7 @@ int main(int argc, char* argv[]) {
   // Print the result tensor, c.
   std::cout << "c = \n" << c << "\n";
 
-  madness::finalize();
+  TA::finalize();
   return 0;
 }
 ```
