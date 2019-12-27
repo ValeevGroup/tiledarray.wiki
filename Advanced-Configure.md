@@ -1,4 +1,4 @@
-Below is a list of the user definable variables that are used by the TiledArray configure script.
+Below is a list of the CMake variables that can be used to control TiledArray configuration.
 
 # Modify Configure Script Behavior
 
@@ -76,5 +76,5 @@ Below is a list of the user definable variables that are used by the TiledArray 
 
 | Variables                | Description |
 |--------------------------|-------------|
-| BOOST_ROOT               | The root path for Boost (only used when building unit tests) |
-| BOOST_INCLUDEDIR         | Comma separated list of include directories required to use Boost (only used when building unit tests) |
+| BOOST_ROOT               | The root path for Boost |
+| BOOST_INCLUDEDIR         | Comma separated list of include directories required to use Boost |
